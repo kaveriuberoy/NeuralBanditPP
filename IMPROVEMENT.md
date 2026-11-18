@@ -85,9 +85,9 @@ Run everything with the following commands (`--runs 10` matches the paper;
 we used 3):
 
 ```bash
-python main.py run  --data covtype.data.gz --runs 3 --out results/improvement --algos IMPROVEMENT
-python main.py run  --data covtype.data.gz --runs 3 --out results/improvement --algos IMPROVEMENT --nonstationary
-python main.py cost --data covtype.data.gz --out results/improvement --algos IMPROVEMENT
+python main.py run  --runs 3 --out results/improvement --algos IMPROVEMENT
+python main.py run  --runs 3 --out results/improvement --algos IMPROVEMENT --nonstationary
+python main.py cost --out results/improvement --algos IMPROVEMENT
 python main.py report --results results/improvement results/reproduction --improvement
 ```
 

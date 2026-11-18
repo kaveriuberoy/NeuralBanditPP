@@ -60,12 +60,13 @@ pip install -r requirements.txt
 python main.py run --synthetic --steps 50000 --runs 2 --out results/test
 python main.py report --results results/test --prefix synthetic_ --target 0.2
 
-# Real data. Either omit --data (scikit-learn downloads it), or download
-# covtype.data.gz from https://archive.ics.uci.edu/dataset/31/covertype
+# Real data: without --data, the dataset is downloaded straight from the UCI
+# repository with ucimlrepo (fetch_ucirepo(id=31)) and cached in data/.
+# --data path/to/covtype.data.gz uses a local copy instead.
 # Paper protocol: the six methods of Figure 1, 2.5M rounds, gamma=0.005, gamma_model=0.1
-python main.py run --data covtype.data.gz --runs 10 --out results/reproduction
-python main.py run --data covtype.data.gz --runs 10 --out results/reproduction --nonstationary
-python main.py cost --data covtype.data.gz --out results/reproduction
+python main.py run --runs 10 --out results/reproduction
+python main.py run --runs 10 --out results/reproduction --nonstationary
+python main.py cost --out results/reproduction
 python main.py report --results results/reproduction
 ```
 
@@ -201,8 +202,20 @@ Following the paper:
 Every row has exactly **12** features equal to 1, so we store just those 12
 positions. Multiplying weights by a mostly-zero vector is the same as adding
 up 12 rows, and it is much faster. The first load is cached as
-`data/covtype_binary.npz`. The loader accepts the original UCI file or a CSV
-copy with a header row. `make_synthetic()` makes fake data with the same
+`data/covtype_binary.npz`.
+
+**Where the data comes from.** By default it is downloaded directly from the
+UCI repository with `ucimlrepo` (`fetch_ucirepo(id=31)`). `--data` uses a
+local copy instead: the UCI file `covtype.data.gz`, or any CSV of the same
+table. Columns are matched by name (10 measurements, `Wilderness_Area1–4`,
+`Soil_Type1–40`), so the order a source lists them in does not matter. The
+experiments in `results/` used a CSV copy of the UCI table, checked against
+UCI's published size and class counts (581,012 rows, identical per-class
+totals). The UCI download produces the same 94-feature contexts.
+
+The paper does **not** standardize the measurements (no `StandardScaler`): it
+bins them. It also uses no train/test split, because a bandit learns online
+from one stream. `make_synthetic()` makes fake data with the same
 shape, for testing only.
 
 ### `nonstationary/stream.py` — the game

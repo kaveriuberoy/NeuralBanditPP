@@ -1,6 +1,17 @@
 """
-data.py -- Load the Forest Cover Type dataset and turn it into the
+data/covertype.py -- Load the Forest Cover Type dataset and turn it into the
 94 binary "context" features used in the paper.
+
+WHERE THE DATA COMES FROM
+  * default: downloaded straight from the UCI repository with
+        from ucimlrepo import fetch_ucirepo;  fetch_ucirepo(id=31)
+    (needs internet the first time; afterwards the processed result is cached
+    in data/covtype_binary.npz, so later runs work offline)
+  * --data <file>: a local copy instead -- the UCI file covtype.data(.gz),
+    or any CSV of the same table (with or without a header row).
+Columns are picked by NAME when names are available (10 measurements, then
+Wilderness_Area1-4, then Soil_Type1-40), so the order in which a source lists
+them does not matter.
 
 Paper, Section 5:
   * 581,012 rows, shuffled.
@@ -28,22 +39,47 @@ N_FEATURES = N_CONTINUOUS * N_BINS + 4 + 40   # = 94
 N_ACTIVE = N_CONTINUOUS + 1 + 1               # = 12 ones per row
 N_ACTIONS = 7
 
+# UCI's documented order of the 10 measurement columns
+MEASUREMENTS = ["Elevation", "Aspect", "Slope", "Horizontal_Distance_To_Hydrology",
+                "Vertical_Distance_To_Hydrology", "Horizontal_Distance_To_Roadways",
+                "Hillshade_9am", "Hillshade_Noon", "Hillshade_3pm",
+                "Horizontal_Distance_To_Fire_Points"]
+
 
 def _load_raw(path=None):
-    """Return (raw_features [n x 54], labels [n] in 1..7)."""
-    if path is not None:
-        # The UCI file "covtype.data" or "covtype.data.gz": 55 comma-separated
-        # integer columns, the last one is the label.
-        first = pd.read_csv(path, header=None, nrows=1).iloc[0, 0]
-        has_header = not str(first).lstrip("-").isdigit()    # some copies have column names
-        df = pd.read_csv(path, header=0 if has_header else None)
-        arr = df.values
+    """Return (raw_features [n x 54] in UCI's standard column order, labels [n] in 1..7)."""
+    if path is None:
+        try:
+            from ucimlrepo import fetch_ucirepo
+        except ImportError:
+            raise SystemExit("Install ucimlrepo (pip install ucimlrepo), "
+                             "or pass --data <path to covtype.data.gz>")
+        uci = fetch_ucirepo(id=31)                     # UCI's id for Covertype
+        return _standard_order(uci.data.features, uci.data.targets.iloc[:, 0])
+    first = pd.read_csv(path, header=None, nrows=1).iloc[0, 0]
+    if str(first).lstrip("-").isdigit():               # raw UCI file: no header,
+        arr = pd.read_csv(path, header=None).values    # already in standard order
         return arr[:, :54], arr[:, 54]
-    # Otherwise try scikit-learn's downloader (needs internet the first time,
-    # then it is cached in ~/scikit_learn_data).
-    from sklearn.datasets import fetch_covtype
-    d = fetch_covtype()
-    return d.data, d.target
+    df = pd.read_csv(path)                             # CSV with column names
+    return _standard_order(df.iloc[:, :54], df.iloc[:, 54])
+
+
+def _standard_order(features, labels):
+    """Put named columns in UCI's standard order: 10 measurements, then
+    Wilderness_Area1..4, then Soil_Type1..40 (sorted by their number)."""
+    cols = list(features.columns)
+    number = lambda c: int("".join(ch for ch in c if ch.isdigit()) or 0)
+    wild = sorted([c for c in cols if "wilderness" in c.lower()], key=number)
+    soil = sorted([c for c in cols if "soil" in c.lower()], key=number)
+    measures = [c for c in cols if c not in wild and c not in soil]
+    by_name = {c.lower(): c for c in measures}
+    if all(m.lower() in by_name for m in MEASUREMENTS):     # known names -> UCI order
+        measures = [by_name[m.lower()] for m in MEASUREMENTS]
+    assert (len(measures), len(wild), len(soil)) == (10, 4, 40), \
+        f"unexpected columns: {len(measures)} measurements, {len(wild)} wilderness, {len(soil)} soil"
+    labels = np.asarray(labels).astype(int)
+    assert set(np.unique(labels)) <= set(range(1, 8)), "labels should be cover types 1..7"
+    return features[measures + wild + soil].to_numpy(), labels
 
 
 def binarize(raw):

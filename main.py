@@ -16,7 +16,8 @@ Examples
   python main.py run --synthetic --steps 50000 --runs 2 --out results/test
   python main.py report --results results/test --prefix synthetic_
 
-  # the reproduction (paper protocol: Figure 1's six methods, 2.5M rounds)
+  # the reproduction (paper protocol: Figure 1's six methods, 2.5M rounds).
+  # Without --data the dataset is downloaded from UCI (ucimlrepo, id=31).
   python main.py run --data covtype.data.gz --runs 10 --out results/reproduction
   python main.py run --data covtype.data.gz --runs 10 --out results/reproduction --nonstationary
   python main.py cost --data covtype.data.gz --out results/reproduction
@@ -199,7 +200,7 @@ def main():
 
     # shared by `run` and `cost`
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument("--data", default=None, help="covtype.data(.gz) or a CSV copy; default: sklearn download")
+    common.add_argument("--data", default=None, help="local covtype.data(.gz) or CSV copy; default: download from UCI with ucimlrepo")
     common.add_argument("--synthetic", action="store_true", help="fake data, for testing the code only")
     common.add_argument("--algos", nargs="+", default=["PAPER"],
                         help="method names, or PAPER (Figure 1's six) / IMPROVEMENT (MC dropout + ablations)")
