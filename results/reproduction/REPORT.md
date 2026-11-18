@@ -2,7 +2,7 @@
 
 ## Stationary
 
-![](../figures/stationary_cumulative_regret.png)
+![](figures/stationary_cumulative_regret.png)
 
 Values are mean ± 95% confidence interval over runs. Last column: paired t-test of final cumulative regret against LinUCB (negative = lower regret = better).
 
@@ -17,7 +17,7 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 
 ## Nonstationary
 
-![](../figures/nonstationary_cumulative_regret.png)
+![](figures/nonstationary_cumulative_regret.png)
 
 Values are mean ± 95% confidence interval over runs. Last column: paired t-test of final cumulative regret against LinUCB (negative = lower regret = better).
 

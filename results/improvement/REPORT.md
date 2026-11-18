@@ -2,7 +2,7 @@
 
 ## Stationary
 
-![](../../figures/improvement/stationary_cumulative_regret.png)
+![](figures/stationary_cumulative_regret.png)
 
 Values are mean ± 95% confidence interval over runs. Last column: paired t-test of final cumulative regret against NeuralBandit2 (negative = lower regret = better).
 
@@ -22,7 +22,7 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 
 ## Nonstationary
 
-![](../../figures/improvement/nonstationary_cumulative_regret.png)
+![](figures/nonstationary_cumulative_regret.png)
 
 Values are mean ± 95% confidence interval over runs. Last column: paired t-test of final cumulative regret against NeuralBandit2 (negative = lower regret = better).
 

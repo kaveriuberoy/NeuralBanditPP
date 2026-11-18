@@ -50,8 +50,7 @@ models/mlp_bank.py for why this matters.
 import numpy as np
 
 from models.mlp_bank import NetworkBank
-from exploration.exp3 import EXP3
-from exploration.egreedy import egreedy_draw, egreedy_prob
+from exploration.paper import EXP3, egreedy_draw, egreedy_prob
 
 PAPER_HIDDEN = (1, 5, 25, 50, 100)
 PAPER_LRS = (0.01, 0.1, 1.0)

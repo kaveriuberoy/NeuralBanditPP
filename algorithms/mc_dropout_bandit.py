@@ -36,7 +36,7 @@ Why this should help (the project's hypothesis):
   * Without 1/P weights no single step can saturate a network, so nothing
     freezes and the method can keep adapting.
 
-Ablation switches (all set in configs/improvement.py):
+Ablation switches (combined into named versions in VARIANTS at the bottom):
   k_sigma=0                 surprise-only exploration (no MC-dropout signal)
   k_surprise=0              MC-dropout-only exploration (no surprise signal)
   k_sigma=k_surprise=0      fixed gamma = gamma_min  (= "dropout network,
@@ -83,3 +83,34 @@ class MCDropoutBandit:
         iw = 1.0 / self._P[arm] if self.importance_weight else 1.0
         self.explore.observe(self._mean[arm], reward)
         self.net.update(x_idx, arm, reward, iw)
+
+
+# ------------------------------------------------------------------------------
+# VARIANTS -- every version of the method, by name.  main.py looks names up
+# here, so to try a new idea add one entry and run  python main.py run --algos <name>
+#
+# The main method and its ABLATIONS (each changes ONE thing, so a difference in
+# results can be credited to that one thing):
+#   MCDropoutTS        the proposed method: MC-dropout Thompson sampling,
+#                      dropout 0.5, no importance weight
+#   Abl-FixedGamma     same dropout network, but act greedily on the MEAN
+#                      prediction with the paper's fixed gamma = 0.005
+#                      -> is using the uncertainty what helps?
+#   Abl-WithIW         proposed method + the paper's 1/P importance weight
+#                      -> is removing the weight what helps?
+#   Abl-AdaptiveGamma  the original abstract's idea: e-greedy whose rate gamma_t
+#                      rises with MC-dropout uncertainty and with "surprise"
+#   Abl-Dropout0.2     proposed method with a smaller dropout rate
+#                      -> how sensitive is it to p?
+# ------------------------------------------------------------------------------
+MAIN = dict(hidden=50, lr=0.1, n_passes=10, gamma_min=0.005,
+            mode="thompson", p_drop=0.5, importance_weight=False)
+
+VARIANTS = {
+    "MCDropoutTS":       dict(MAIN),
+    "Abl-FixedGamma":    dict(MAIN, mode="adaptive_egreedy", k_sigma=0.0, k_surprise=0.0),
+    "Abl-WithIW":        dict(MAIN, importance_weight=True),
+    "Abl-AdaptiveGamma": dict(MAIN, mode="adaptive_egreedy", p_drop=0.2,
+                              k_sigma=0.1, k_surprise=5.0, gamma_max=0.2),
+    "Abl-Dropout0.2":    dict(MAIN, p_drop=0.2),
+}

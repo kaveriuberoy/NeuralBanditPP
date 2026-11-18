@@ -1,8 +1,8 @@
-# NeuralBandit++ — results report
+# Diagnostics (1.5M rounds, NOT the reproduction): why NeuralBandit freezes
 
 ## Stationary
 
-![](../figures/stationary_cumulative_regret.png)
+![](figures/stationary_cumulative_regret.png)
 
 Values are mean ± 95% confidence interval over runs. Last column: paired t-test of final cumulative regret against LinUCB (negative = lower regret = better).
 
@@ -25,7 +25,7 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 
 ## Nonstationary
 
-![](../figures/nonstationary_cumulative_regret.png)
+![](figures/nonstationary_cumulative_regret.png)
 
 Values are mean ± 95% confidence interval over runs. Last column: paired t-test of final cumulative regret against LinUCB (negative = lower regret = better).
 
@@ -54,16 +54,26 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 | S5 | CTS accuracy ≈ paper 73% | **PASS** | ours 71.9% |
 | S5 | NeuralBandit3 accuracy ≈ paper 73% | **FAIL** | ours 38.5% |
 | S5 | NeuralBandit2 accuracy ≈ paper 76% | **FAIL** | ours 67.1% |
+| S6 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | NeuralBandit2 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | NeuralBandit3 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N1 | Banditron < LinUCB, CTS after drift 1 | **PASS** | Banditron 467,464, LinUCB 643,609, CTS 662,048 |
 | N2 | NeuralBandit2 and NeuralBandit3 < Banditron | **FAIL** | NeuralBandit2 503,375, NeuralBandit3 1,102,585, Banditron 599,620 |
 | N3 | NeuralBandit3 < NeuralBandit2 | **FAIL** | 1,102,585 vs 503,375 |
+| N4 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | NeuralBandit2 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | NeuralBandit3 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 
 ### Same checks with the `+clip10` variant standing in for NeuralBandit2/3
 
 | ID | Claim | Result | Detail |
 |---|---|---|---|
 | S1 | NeuralBandit2+clip10 regret < LinUCB | **PASS** | 286,400 vs 316,138 |
-| S2 | NeuralBandit2+clip10 lowest regret | **FAIL** | lowest = NeuralBandit1+clip10 |
+| S2 | NeuralBandit2+clip10 lowest regret | **PASS** | lowest = NeuralBandit2+clip10 |
 | S3 | Banditron highest regret | **PASS** | highest = Banditron |
 | S4 | LinUCB ≈ CTS (±2 pts) | **PASS** | 72.0% vs 71.9% |
 | S5 | Banditron accuracy ≈ paper 57% | **PASS** | ours 57.6% |
@@ -71,9 +81,19 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 | S5 | CTS accuracy ≈ paper 73% | **PASS** | ours 71.9% |
 | S5 | NeuralBandit3+clip10 accuracy ≈ paper 73% | **PASS** | ours 73.9% |
 | S5 | NeuralBandit2+clip10 accuracy ≈ paper 76% | **PASS** | ours 76.7% |
+| S6 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | NeuralBandit2+clip10 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | NeuralBandit3+clip10 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N1 | Banditron < LinUCB, CTS after drift 1 | **PASS** | Banditron 467,464, LinUCB 643,609, CTS 662,048 |
 | N2 | NeuralBandit2+clip10 and NeuralBandit3+clip10 < Banditron | **PASS** | NeuralBandit2+clip10 356,133, NeuralBandit3+clip10 495,256, Banditron 599,620 |
 | N3 | NeuralBandit3+clip10 < NeuralBandit2+clip10 | **FAIL** | 495,256 vs 356,133 |
+| N4 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | NeuralBandit2+clip10 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | NeuralBandit3+clip10 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 
 ### Same checks with the `+clip5` variant standing in for NeuralBandit2/3
 
@@ -87,7 +107,14 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 | S5 | LinUCB accuracy ≈ paper 72% | **PASS** | ours 72.0% |
 | S5 | CTS accuracy ≈ paper 73% | **PASS** | ours 71.9% |
 | S5 | NeuralBandit2+clip5 accuracy ≈ paper 76% | **PASS** | ours 78.3% |
+| S6 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | NeuralBandit2+clip5 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N1 | Banditron < LinUCB, CTS after drift 1 | **PASS** | Banditron 467,464, LinUCB 643,609, CTS 662,048 |
+| N4 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 
 ### Same checks with the `+clip50` variant standing in for NeuralBandit2/3
 
@@ -101,21 +128,35 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 | S5 | LinUCB accuracy ≈ paper 72% | **PASS** | ours 72.0% |
 | S5 | CTS accuracy ≈ paper 73% | **PASS** | ours 71.9% |
 | S5 | NeuralBandit2+clip50 accuracy ≈ paper 76% | **PASS** | ours 73.8% |
+| S6 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | NeuralBandit2+clip50 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N1 | Banditron < LinUCB, CTS after drift 1 | **PASS** | Banditron 467,464, LinUCB 643,609, CTS 662,048 |
+| N4 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 
 ### Same checks with the `+eq1` variant standing in for NeuralBandit2/3
 
 | ID | Claim | Result | Detail |
 |---|---|---|---|
 | S1 | NeuralBandit2+eq1 regret < LinUCB | **FAIL** | 320,375 vs 316,138 |
-| S2 | NeuralBandit2+eq1 lowest regret | **FAIL** | lowest = NeuralBandit1+eq1 |
+| S2 | NeuralBandit2+eq1 lowest regret | **FAIL** | lowest = LinUCB |
 | S3 | Banditron highest regret | **PASS** | highest = Banditron |
 | S4 | LinUCB ≈ CTS (±2 pts) | **PASS** | 72.0% vs 71.9% |
 | S5 | Banditron accuracy ≈ paper 57% | **PASS** | ours 57.6% |
 | S5 | LinUCB accuracy ≈ paper 72% | **PASS** | ours 72.0% |
 | S5 | CTS accuracy ≈ paper 73% | **PASS** | ours 71.9% |
 | S5 | NeuralBandit2+eq1 accuracy ≈ paper 76% | **PASS** | ours 73.7% |
+| S6 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| S6 | NeuralBandit2+eq1 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N1 | Banditron < LinUCB, CTS after drift 1 | **PASS** | Banditron 467,464, LinUCB 643,609, CTS 662,048 |
+| N4 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
+| N4 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 
 ## Cost: inference, training, latency, memory
 

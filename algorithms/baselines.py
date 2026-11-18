@@ -1,7 +1,11 @@
 """
-algorithms/linear.py -- The three linear baselines of the paper's Figure 1.
+algorithms/baselines.py -- The four comparison methods of the paper's Figure 1.
 
-All three score an action as a weighted SUM of the 94 binary features, so
+Random
+    Plays a uniformly random action every round: the dotted line in Figure 1,
+    the worst sensible policy (accuracy about 1/7 = 14%).
+
+The three LINEAR baselines below all score an action as a weighted SUM of the 94 binary features, so
 they cannot represent interactions such as "high elevation AND soil type 29"
 -- the limitation NeuralBandit removes.  The paper does not report their
 hyper-parameters; the defaults here are our choices (state them in a report).
@@ -26,7 +30,21 @@ CTS -- Contextual Thompson Sampling (Agrawal & Goyal 2013)
 
 import numpy as np
 
-from exploration.egreedy import egreedy_prob
+from exploration.paper import egreedy_prob
+
+
+class RandomPolicy:
+    def __init__(self, n_actions, n_features, rng):
+        self.K, self.rng = n_actions, rng
+
+    def n_params(self):
+        return 0
+
+    def select(self, x_idx):
+        return int(self.rng.integers(self.K))
+
+    def update(self, x_idx, arm, reward):
+        pass
 
 
 class Banditron:

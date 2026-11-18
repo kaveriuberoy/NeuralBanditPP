@@ -1,0 +1,61 @@
+"""
+exploration/paper.py -- The paper's two exploration tools (used by the REPRODUCTION).
+
+1. EPSILON-GREEDY, the paper's rule for choosing an action:
+       P(k) = (1 - gamma) * 1[k = greedy]  +  gamma / K
+   "Usually play the action you think is best; with a small probability gamma,
+   play a uniformly random action instead."  egreedy_prob() returns P(k),
+   needed for the importance weight 1/P.
+
+2. EXP3 (Auer et al. 2002), paper eqs. (2)-(3).  NeuralBandit2 and 3 use it to
+   choose WHICH neural-network model (hidden size / learning rate) to trust.
+   Each model is an "arm" of EXP3:
+       P(m) = (1 - g) * w_m / sum_i w_i  +  g / M                         (2)
+       w_m <- w_m * exp( g * reward / (P(m) * M) )   for the chosen m only  (3)
+   Over millions of rounds the weights would overflow (exp(10,000)), so we
+   store log(w_m) and subtract the largest before exponentiating.  Only the
+   RATIOS of the weights matter, so this changes nothing mathematically.
+
+The improvement's exploration lives separately in exploration/uncertainty.py.
+"""
+
+import numpy as np
+
+
+# ---------------------------------------------------------------- epsilon-greedy
+def egreedy_draw(greedy, K, gamma, rng):
+    """Sample an action from P(k). Uses one random number, not rng.choice (faster)."""
+    if rng.random() < gamma:
+        return int(rng.integers(K))
+    return int(greedy)
+
+
+def egreedy_prob(action, greedy, K, gamma):
+    """P(action) under the rule above -- needed for the importance weight 1/P."""
+    return (1 - gamma) * (action == greedy) + gamma / K
+
+
+# ---------------------------------------------------------------- EXP3
+class EXP3:
+    def __init__(self, n_arms, gamma, rng):
+        self.M = n_arms
+        self.gamma = gamma
+        self.logw = np.zeros(n_arms)        # all weights start at 1 (log 1 = 0)
+        self.rng = rng
+        self._p = None
+
+    def probs(self):
+        w = np.exp(self.logw - self.logw.max())
+        self._p = (1 - self.gamma) * w / w.sum() + self.gamma / self.M
+        return self._p
+
+    def draw(self):
+        p = self.probs()
+        # inverse-CDF sampling: faster than rng.choice inside a tight loop
+        m = int(np.searchsorted(np.cumsum(p), self.rng.random() * p.sum()))
+        return min(m, self.M - 1)
+
+    def update(self, m, reward):
+        """Importance-weighted update of the arm that was actually used."""
+        if reward:
+            self.logw[m] += self.gamma * reward / (self._p[m] * self.M)

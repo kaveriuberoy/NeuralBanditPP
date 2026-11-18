@@ -2,41 +2,52 @@
 
 Allesiardo, Féraud & Bouneffouf (2014), arXiv:1409.8191.
 
-This repository follows the course's suggested NeuralBandit++ layout. It
-contains a plain-numpy reproduction of **NeuralBandit1, 2 and 3** and the
-paper's three baselines (**Banditron, LinUCB, CTS**). It also contains an
-evaluation suite that measures every metric on the course's
-"what counts as improvement" list.
+This repository follows the course's suggested NeuralBandit++ layout. It has
+two parts, kept in separate files:
+
+- **the reproduction**: a plain-numpy reproduction of **NeuralBandit1, 2 and 3**
+  and the paper's baselines (**Random, Banditron, LinUCB, CTS**), described
+  in this README;
+- **the improvement**: MC-dropout Thompson sampling, described in
+  [IMPROVEMENT.md](IMPROVEMENT.md).
+
+A shared evaluation suite measures every metric on the course's "what counts
+as improvement" list.
 
 ```
 NeuralBanditPP/
-├── algorithms/            the bandit methods (what to play)
-│   ├── __init__.py          registry: name -> class (add your method here)
-│   ├── neural_bandit.py     NeuralBandit1 / 2 / 3
-│   ├── linear.py            Banditron, LinUCB, CTS
-│   └── random_policy.py     Random (the dotted line in Figure 1)
+├── main.py                    the one script: run | cost | report
+├── README.md                  the reproduction (this file)
+├── IMPROVEMENT.md             the improvement
+├── requirements.txt
+│                              (R) = reproduction   (I) = improvement
+├── algorithms/
+│   ├── baselines.py           (R) Random, Banditron, LinUCB, CTS
+│   ├── neural_bandit.py       (R) NeuralBandit1 / 2 / 3
+│   └── mc_dropout_bandit.py   (I) MCDropoutTS + its ablations
 ├── models/
-│   └── mlp_bank.py          the neural networks (many MLPs computed at once)
+│   ├── mlp_bank.py            (R) the paper's networks (many MLPs at once)
+│   └── mc_dropout_mlp.py      (I) networks with dropout -> uncertainty
 ├── exploration/
-│   ├── egreedy.py           the paper's fixed-gamma exploration rule
-│   └── exp3.py              EXP3, the model-selection bandit
+│   ├── paper.py               (R) e-greedy + EXP3
+│   └── uncertainty.py         (I) uncertainty-driven exploration
 ├── nonstationary/
-│   └── stream.py            the data stream, incl. class-rotation drift
+│   └── stream.py              the data stream, incl. class-rotation drift
 ├── data/
-│   └── covertype.py         load + binarize Forest Cover Type (94 features)
+│   └── covertype.py           load + binarize Forest Cover Type (94 features)
 ├── evaluation/
-│   ├── metrics.py           regret, reward, adaptation, sample efficiency
-│   ├── stats.py             confidence intervals, paired t-tests
-│   ├── cost.py              inference/training time, latency, memory
-│   ├── plots.py             Figure 1 and the other figures
-│   └── reproduction_check.py  paper's claims as PASS/FAIL tests
-├── llm/                     empty on purpose (see its README)
-├── run_experiment.py        runs methods, saves per-round rewards
-├── run_improvement.sh       runs the MC-dropout improvement + ablations (see IMPROVEMENT.md)
-├── benchmark_cost.py        measures cost/latency/memory
-├── make_report.py           figures + results/REPORT.md
-└── requirements.txt
+│   ├── metrics.py             regret, reward, adaptation, statistics, cost
+│   └── report.py              figures, PASS/FAIL checks, REPORT.md
+├── llm/                       empty on purpose (see its README)
+└── results/                   each folder: REPORT.md, cost.csv, figures/, raw/
+    ├── reproduction/          (R) the paper-faithful reproduction
+    ├── diagnostics/           (R) why NeuralBandit freezes (not the reproduction)
+    └── improvement/           (I) MC dropout vs. the reproduction
 ```
+
+Git keeps the reproduction frozen as the tag `reproduction-v1`. `git log`
+shows the reproduction, the improvement and the later reorganisation of
+files as separate commits.
 
 ---
 
@@ -46,17 +57,21 @@ NeuralBanditPP/
 pip install -r requirements.txt
 
 # Code check on fake data (about 2 minutes; numbers are meaningless)
-python run_experiment.py --synthetic --steps 50000 --runs 2
-python make_report.py --prefix synthetic_ --target 0.2
+python main.py run --synthetic --steps 50000 --runs 2 --out results/test
+python main.py report --results results/test --prefix synthetic_ --target 0.2
 
 # Real data. Either omit --data (scikit-learn downloads it), or download
 # covtype.data.gz from https://archive.ics.uci.edu/dataset/31/covertype
 # Paper protocol: the six methods of Figure 1, 2.5M rounds, gamma=0.005, gamma_model=0.1
-python run_experiment.py --data covtype.data.gz --runs 10
-python run_experiment.py --data covtype.data.gz --runs 10 --nonstationary
-python benchmark_cost.py --data covtype.data.gz --algos Random Banditron LinUCB CTS NeuralBandit2 NeuralBandit3
-python make_report.py          # -> figures/*.png and results/REPORT.md
+python main.py run --data covtype.data.gz --runs 10 --out results/reproduction
+python main.py run --data covtype.data.gz --runs 10 --out results/reproduction --nonstationary
+python main.py cost --data covtype.data.gz --out results/reproduction
+python main.py report --results results/reproduction
 ```
+
+`python main.py run --help` lists every option. `--algos` takes method names,
+or the shortcuts `PAPER` (Figure 1's six methods, the default) and
+`IMPROVEMENT`.
 
 **Runtime** (one 2.5M-round run on one core): Random and Banditron under 1 min,
 LinUCB and CTS about 2 min, NB2 about 14 min, NB3 about 17 min. Runs are
@@ -103,7 +118,7 @@ go beyond the 2014 paper:
 - SGD momentum 0.9 (the paper uses plain steps),
 - bias terms (the paper's N formula has none).
 
-**Diagnostics.** `results/diagnostics_1.5M/` holds the earlier 1.5M-round
+**Diagnostics.** `results/diagnostics/` holds the earlier 1.5M-round
 experiments: networks with biases, the importance-weight caps (5, 10, 50),
 the eq. (1) "best guess" reading, and an alternative NeuralBandit3. They are
 not part of the reproduction. They explain *why* the method as published
@@ -114,9 +129,9 @@ behaves the way it does (see section 5).
 The professor's answer: **compare cumulative regret as in Figure 1, and the
 neural method has to do better than LinUCB.**
 
-`evaluation/reproduction_check.py` turns that criterion, and every other
+`evaluation/report.py` (part 2) turns that criterion, and every other
 statement the paper makes about Figure 1, into a PASS/FAIL test. Results
-appear at the bottom of `results/REPORT.md`.
+appear at the bottom of `results/reproduction/REPORT.md`.
 
 | ID | Claim from the paper (Section 5) |
 |---|---|
@@ -149,11 +164,13 @@ whole dataset. The report also gives regret against a perfect oracle
 | Instantaneous regret | regret per round, smoothed over 10,000 rounds (= 1 − moving accuracy) | `metrics.instantaneous_regret`, plot |
 | Adaptation time after drift | rounds after a drift until moving accuracy is back to 95% of its pre-drift level | `metrics.adaptation_times`, drift-zoom plot |
 | Sample efficiency | rounds until moving accuracy first reaches a target (default 65%) | `metrics.rounds_to_target` |
-| Inference / training cost | µs per `select` (inference) and per `update` (training) | `evaluation/cost.py` |
-| Memory and latency | parameter count, model memory, peak allocation; p50/p95 latency per decision | `evaluation/cost.py` |
+| Inference / training cost | µs per `select` (inference) and per `update` (training) | `metrics.measure` |
+| Memory and latency | parameter count, model memory, peak allocation; p50/p95 latency per decision | `metrics.measure` |
+
+All of these live in `evaluation/metrics.py`.
 
 **Statistics.** Run *i* of every method starts at the same data row with the
-same seed, so the runs are paired. `stats.paired_test` compares two methods
+same seed, so the runs are paired. `metrics.paired_test` compares two methods
 run by run, which removes the luck of "which part of the data a run happened
 to start in". The report shows each method's mean ± 95% confidence interval
 and a paired t-test p-value against the baseline (`--baseline`, default
@@ -199,19 +216,19 @@ shape, for testing only.
   rotate (1→2, 2→3, …, 7→1), so everything learned becomes wrong at once.
   The code is `label = (label + t // 500000) % 7`.
 
-### `exploration/egreedy.py` — the paper's exploration rule
+### `exploration/paper.py` — the paper's exploration tools
 
-`P(k) = (1 − γ)·1[k = best] + γ/K`: usually play the best-looking action,
-and play a random one with small probability γ (0.005 in the paper).
-`egreedy_prob` returns P(k), needed for the importance weight. This fixed γ
-is the limitation your project targets: it never changes, however confident
-or confused the model is.
+**ε-greedy, for choosing an action.** `P(k) = (1 − γ)·1[k = best] + γ/K`:
+usually play the best-looking action, and play a random one with small
+probability γ (0.005 in the paper). `egreedy_prob` returns P(k), which is
+needed for the importance weight. This fixed γ is the limitation the
+improvement targets: it never changes, however confident or confused the
+model is.
 
-### `exploration/exp3.py` — choosing which network to trust
-
-Network settings (hidden size, learning step) normally get chosen on held-out
-data, but an online learner has none. The paper's answer is to train 15
-models at once and let a second bandit, EXP3, learn which to trust:
+**EXP3, for choosing which network to trust.** Network settings (hidden size,
+learning step) normally get chosen on held-out data, but an online learner
+has none. The paper's answer is to train 15 models at once and let a second
+bandit, EXP3, learn which to trust:
 
 - Each model has a trust weight. A model is picked in proportion to trust,
   plus a little uniform randomness (γ_model = 0.1), as in eq. 2.
@@ -252,9 +269,13 @@ models at once and let a second bandit, EXP3, learn which to trust:
   different model. *Our choice:* only the played action's EXP3 is updated,
   since only it observed a result. The paper is ambiguous on this.
 
-### `algorithms/linear.py` — the baselines
+### `algorithms/baselines.py` — the comparison methods
 
-These are linear: a weighted sum of features, so they cannot model
+**Random** plays a uniformly random action every round, so its accuracy is
+about 1/7 (14%). It is the dotted line in Figure 1, and every method should
+end up far below it.
+
+The other three are linear: a weighted sum of features, so they cannot model
 interactions between features.
 
 - **Banditron:** a perceptron with γ exploration and importance-weighted
@@ -268,38 +289,42 @@ interactions between features.
 The paper does not give α (LinUCB), v (CTS) or Banditron's γ. We use 0.2,
 0.1 and 0.005; say so in your report.
 
-### `algorithms/random_policy.py` — the floor
+### `evaluation/metrics.py` — every number (sections 2–3)
 
-This plays a uniformly random action every round, so its accuracy is about 1/7
-(14%). It is the dotted line in Figure 1, and every method should end up far
-below it.
+The file has three parts:
 
-### `algorithms/__init__.py` — the registry
+1. **Performance:** regret, reward, accuracy, adaptation time and sample
+   efficiency, all computed from the saved rewards.
+2. **Statistics:** 95% confidence intervals and paired t-tests.
+3. **Cost:** timing with `perf_counter_ns` around every `select` and
+   `update`, plus memory from the model's arrays and Python's `tracemalloc`.
 
-This maps names to classes. **To add your method:** write a class with
-`select(x_idx)` and `update(x_idx, arm, reward)` (and optionally
-`n_params()`), then add one line here. All scripts will pick it up.
+### `evaluation/report.py` — figures, checks, report
 
-### `evaluation/` — see sections 2–3
+The file has three parts:
 
-- `metrics.py`: every performance number, from saved rewards.
-- `stats.py`: 95% confidence intervals and paired t-tests.
-- `cost.py`: timing with `perf_counter_ns` around every `select`/`update`,
-  memory from the model's arrays plus Python's `tracemalloc`.
-- `plots.py`: Figure 1 (cumulative regret), instantaneous regret, and a zoom
-  on each drift.
-- `reproduction_check.py`: the PASS/FAIL table.
+1. **Figures:** Figure 1 (cumulative regret), instantaneous regret, and a
+   zoom on each drift. Every method keeps the same colour in every figure.
+2. **Reproduction check:** the PASS/FAIL table, including the values read
+   off Figure 1.
+3. **`build_report()`:** writes `REPORT.md` and `figures/` into a results
+   folder. It can merge several folders, so the improvement is compared
+   against the reproduction's own runs without copying them.
 
-### Scripts
+### `main.py` — the one script
 
-- **`run_experiment.py`** plays every (method, run) pair in parallel and
+- **`python main.py run`** plays every (method, run) pair in parallel and
   saves a `runs × rounds` array of 0/1 rewards to
-  `results/<setting>__<method>.npz`. Saving raw rewards means any metric can
-  be computed later without re-running. `--tag` labels variants, e.g.
+  `<out>/raw/<setting>__<method>.npz`. Saving raw rewards means any metric
+  can be computed later without re-running. `--tag` labels variants, e.g.
   `NeuralBandit2+clip10`.
-- **`benchmark_cost.py`** times each method alone on a short run and writes
-  `results/cost.csv`.
-- **`make_report.py`** makes all figures and `results/REPORT.md`.
+- **`python main.py cost`** times each method alone on a short run and
+  writes `<out>/cost.csv`.
+- **`python main.py report`** writes `REPORT.md` and `figures/` for a
+  results folder.
+- **`REGISTRY`**, near the top, maps names to classes. **To add a method:**
+  give it `select(x_idx)` and `update(x_idx, arm, reward)` (and optionally
+  `n_params()`), then add one line there.
 
 ---
 
@@ -307,7 +332,8 @@ This maps names to classes. **To add your method:** write a class with
 
 ### 5a. Paper-faithful reproduction (3 runs × 2.5M rounds, protocol in section 1b)
 
-Full tables are in `results/REPORT.md`, with figures in `figures/`.
+Full tables are in `results/reproduction/REPORT.md`, with figures in
+`results/reproduction/figures/`.
 
 | Method | Accuracy, last 100k (paper) | Stationary regret (Fig. 1) | Non-stationary regret (Fig. 1) |
 |---|---|---|---|
@@ -347,7 +373,7 @@ it lets a separate EXP3 per action pick a model, so a single frozen network
 that always outputs 1 can capture an action. This is the opposite of the
 paper's argument that NeuralBandit3 is more robust to "bad local minima".
 
-### 5b. Diagnostics (not part of the reproduction; `results/diagnostics_1.5M/`)
+### 5b. Diagnostics (not part of the reproduction; `results/diagnostics/`)
 
 These were run before the faithful protocol was fixed: 1.5M rounds, networks
 with biases.
@@ -365,7 +391,7 @@ This means the paper's stationary results are recovered once the importance
 weights are kept small. The paper does not describe doing that. The first
 author's 2021 code drops the weights altogether.
 
-### 5c. Cost (`results/cost.csv`)
+### 5c. Cost (`results/reproduction/cost.csv`)
 
 NeuralBandit2 has a median decision latency of about 0.5 ms, roughly 7× that
 of LinUCB. It also has about 6× as many learned weights (no-bias count),
@@ -391,17 +417,17 @@ uncertainty mechanism rather than to smaller weights alone.
 | `--nb3_exp3_reward accuracy` | *(diagnostic)* NeuralBandit3's per-action EXP3 trusts a model for how well it *predicted* the outcome, 1 − (prediction − reward)², instead of the raw 0/1 reward |
 | `--tag NAME` | labels the variant in results, e.g. `NeuralBandit2+eq1` |
 
-`make_report.py` runs the PASS/FAIL checks once per NeuralBandit2 variant it finds.
+These are options of `python main.py run` and `python main.py cost`.
+`python main.py report` runs the PASS/FAIL checks once per NeuralBandit2
+variant it finds. For example, the diagnostics were run with:
 
-## 7. Where the MC-dropout improvement plugs in
+```bash
+python main.py run --data covtype.data.gz --runs 3 --steps 1500000 --use_bias \
+       --algos NeuralBandit2 --clip_iw 10 --tag clip10 --out results/diagnostics
+```
 
-1. `models/`: an MLP bank with dropout on the hidden layer.
-2. `exploration/`: an uncertainty-based rule. Run S stochastic forward
-   passes; their mean is the predicted reward and their spread is the
-   uncertainty. Map uncertainty to γ_t (high when unsure, decaying when
-   confident), or play Thompson-style (argmax of one dropout pass).
-3. `algorithms/`: the new bandit class, registered in `__init__.py`.
-4. Run it with the same seeds; `make_report.py --baseline NeuralBandit2`
-   tests it against the original. For the ablation step, switch off one
-   piece at a time: dropout without adaptive γ, adaptive γ without dropout,
-   with and without the cap.
+## 7. The improvement
+
+The MC-dropout improvement, its ablations and results are described in
+[IMPROVEMENT.md](IMPROVEMENT.md). Its code lives in the files marked (I) in
+the tree at the top, and its results in `results/improvement/`.

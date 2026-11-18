@@ -1,8 +1,9 @@
 # Improvement: MC-dropout Thompson sampling (MCDropoutTS)
 
-This is step 5 of the project workflow. The reproduction is frozen as the git
-tag `reproduction-v1`. Nothing it uses was changed; see section 5 for the only
-edits to existing files.
+This is step 5 of the project workflow. The improvement's code lives in its own
+files, marked (I) in the README's file tree. The reproduction's files were not
+changed to add it, and the reproduction is frozen as the git tag
+`reproduction-v1`.
 
 ## 1. The gap this addresses
 
@@ -80,19 +81,24 @@ The protocol is identical to the reproduction:
 | Abl-AdaptiveGamma | e-greedy with uncertainty- and surprise-driven γ_t | Did the abstract's original idea work? |
 | Abl-Dropout0.2 | dropout 0.2 instead of 0.5 | How sensitive is it to the dropout rate? |
 
-Run everything with:
+Run everything with the following commands (`--runs 10` matches the paper;
+we used 3):
 
 ```bash
-bash run_improvement.sh path/to/covtype.data.gz      # 3 runs, all cores
-bash run_improvement.sh path/to/covtype.data.gz 10   # 10 runs, as in the paper
+python main.py run  --data covtype.data.gz --runs 3 --out results/improvement --algos IMPROVEMENT
+python main.py run  --data covtype.data.gz --runs 3 --out results/improvement --algos IMPROVEMENT --nonstationary
+python main.py cost --data covtype.data.gz --out results/improvement --algos IMPROVEMENT
+python main.py report --results results/improvement results/reproduction --improvement
 ```
 
-The report is written to `results/improvement/REPORT.md`, with figures in
-`figures/improvement/`. It compares every method against **NeuralBandit2 as
+`IMPROVEMENT` is shorthand for all five versions. The report is written to
+`results/improvement/REPORT.md`, with figures in `results/improvement/figures/`.
+It reads the reproduction's runs from `results/reproduction/` without copying
+or changing them. It compares every method against **NeuralBandit2 as
 reproduced**, using paired t-tests by run seed. It also includes LinUCB, the
 professor's bar.
 
-## 5. File-by-file explanation of what was added
+## 5. File-by-file explanation of the improvement's files
 
 ### `models/mc_dropout_mlp.py` — the network that knows when it is unsure
 
@@ -139,32 +145,23 @@ It has the same `select` / `update` interface as every other method.
   (the ablation).
 - **`gamma_log`** records γ_t every 1,000 rounds, for plotting how
   exploration changes over time.
+- **`VARIANTS`**, at the bottom of the file, holds every version by name.
+  `MAIN` is the proposed settings, and each ablation changes one thing.
+  To try a new idea, add one entry there and run
+  `python main.py run --algos <name>`.
 
-### `configs/improvement.py` — every version in one place
+### Shared files the improvement uses
 
-`MAIN` holds the proposed settings. `VARIANTS` maps each name in the table
-above to its settings. To try a new idea, add one entry here.
-
-### `run_improvement.sh` — one command for all experiments
-
-It runs all five versions on both data streams, benchmarks their cost, and
-builds the comparison report. It only *reads* the reproduction's results.
-
-### Changes to existing files (all additive)
-
-- `algorithms/__init__.py`: `build()` also looks names up in
-  `configs/improvement.py`.
-- `make_report.py`: `--results` accepts several folders, plus `--plot`,
-  `--no_checks` and `--title`. Its default behaviour is unchanged, and the
-  reproduction's report regenerates identically.
-- `evaluation/plots.py`: fixed colours for the new methods.
-
-Use `git diff reproduction-v1` to see every change since the reproduction.
+- **`main.py`** looks the five names up in `VARIANTS`, and its `--algos
+  IMPROVEMENT` shortcut and `report --improvement` preset run and report
+  them.
+- **`evaluation/`** measures and reports them exactly as it does the
+  reproduction's methods: same metrics, same statistics, same figures.
 
 ## 6. Results (3 runs × 2.5M rounds, same seeds as the reproduction)
 
 Full tables are in `results/improvement/REPORT.md`, with figures in
-`figures/improvement/`. Regret is cumulative (0.93 − reward), so lower is
+`results/improvement/figures/`. Regret is cumulative (0.93 − reward), so lower is
 better. p-values come from paired t-tests by run seed.
 
 | Method | Stationary regret | vs LinUCB | Drifting regret | vs NeuralBandit2 |
