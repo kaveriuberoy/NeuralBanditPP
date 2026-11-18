@@ -25,7 +25,7 @@ from multiprocessing import Pool
 
 import numpy as np
 
-from algorithms import REGISTRY, build
+from algorithms import REGISTRY, IMPROVEMENT_VARIANTS, build
 from data.covertype import load_covertype, make_synthetic, N_FEATURES, N_ACTIONS
 from nonstationary.stream import BanditStream
 

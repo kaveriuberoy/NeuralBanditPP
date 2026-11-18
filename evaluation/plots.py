@@ -26,6 +26,9 @@ COLORS = {
     "NeuralBandit1": "#eda100", "NeuralBandit2": "#e87ba4", "NeuralBandit3": "#008300",
     "NeuralBandit1+clip10": "#6250d6", "NeuralBandit2+clip10": "#e34948",
     "NeuralBandit3+clip10": "#8c6d3a",
+    # improvement (MC dropout) and its ablations
+    "MCDropoutTS": "#0d366b", "Abl-FixedGamma": "#4a4a48", "Abl-AdaptiveGamma": "#8c6d3a",
+    "Abl-WithIW": "#6250d6", "Abl-Dropout0.2": "#b4b2a7",
 }
 EXTRA = ["#4a4a48", "#0d366b", "#b4b2a7"]   # your new methods get these
 

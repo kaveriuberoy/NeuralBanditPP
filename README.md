@@ -32,6 +32,7 @@ NeuralBanditPP/
 │   └── reproduction_check.py  paper's claims as PASS/FAIL tests
 ├── llm/                     empty on purpose (see its README)
 ├── run_experiment.py        runs methods, saves per-round rewards
+├── run_improvement.sh       runs the MC-dropout improvement + ablations (see IMPROVEMENT.md)
 ├── benchmark_cost.py        measures cost/latency/memory
 ├── make_report.py           figures + results/REPORT.md
 └── requirements.txt

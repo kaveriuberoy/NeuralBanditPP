@@ -24,5 +24,13 @@ REGISTRY = {
 }
 
 
+# --- Improvement (added after the reproduction was frozen as reproduction-v1) ---
+# MCDropoutTS and its ablations: settings live in configs/improvement.py.
+from algorithms.mc_dropout_bandit import MCDropoutBandit
+from configs.improvement import VARIANTS as IMPROVEMENT_VARIANTS
+
+
 def build(name, n_actions, n_features, rng, **kwargs):
+    if name in IMPROVEMENT_VARIANTS:
+        return MCDropoutBandit(n_actions, n_features, rng, **{**IMPROVEMENT_VARIANTS[name], **kwargs})
     return REGISTRY[name](n_actions, n_features, rng, **kwargs)

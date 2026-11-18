@@ -30,10 +30,16 @@ from evaluation.reproduction_check import check, to_markdown
 ORDER = ["Random", "Banditron", "LinUCB", "CTS", "NeuralBandit1", "NeuralBandit2", "NeuralBandit3"]
 
 
-def load(results_dir, setting):
+def load(results_dirs, setting):
+    """Merge results from one or more folders (the first folder wins on a name clash)."""
+    if isinstance(results_dirs, str):
+        results_dirs = [results_dirs]
     data = {}
-    for f in glob.glob(os.path.join(results_dir, f"{setting}__*.npz")):
+    files = [f for d in results_dirs for f in sorted(glob.glob(os.path.join(d, f"{setting}__*.npz")))]
+    for f in files:
         label = os.path.basename(f).split("__", 1)[1][:-4]
+        if label in data:
+            continue
         d = np.load(f)
         data[label] = (d["rewards"].astype(np.float32), int(d["drift_every"]))
     key = lambda n: (ORDER.index(n.split("+")[0]) if n.split("+")[0] in ORDER else 99, n)
@@ -72,11 +78,17 @@ def summary_table(data, target, baseline):
     return "\n".join(lines)
 
 
-def cost_table(path):
-    if not os.path.exists(path):
+def cost_table(paths):
+    rows, seen = [], set()
+    for path in ([paths] if isinstance(paths, str) else paths):
+        if os.path.exists(path):
+            with open(path) as fh:
+                for r in csv.DictReader(fh):
+                    if r["algorithm"] not in seen:
+                        seen.add(r["algorithm"])
+                        rows.append(r)
+    if not rows:
         return "_No cost benchmark yet — run `python benchmark_cost.py`._"
-    with open(path) as fh:
-        rows = list(csv.DictReader(fh))
     cols = [("algorithm", "Method", "{}"), ("select_us_mean", "Inference µs/round", "{:,.0f}"),
             ("update_us_mean", "Training µs/round", "{:,.0f}"),
             ("latency_p50_us", "Latency p50 µs", "{:,.0f}"), ("latency_p95_us", "Latency p95 µs", "{:,.0f}"),
@@ -91,7 +103,12 @@ def cost_table(path):
 
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("--results", default="results")
+    p.add_argument("--results", nargs="+", default=["results"],
+                   help="one or more results folders; REPORT.md is written to the first")
+    p.add_argument("--plot", nargs="+", default=None,
+                   help="methods to draw in the figures (default: main methods + capped versions)")
+    p.add_argument("--no_checks", action="store_true", help="skip the reproduction PASS/FAIL tables")
+    p.add_argument("--title", default="NeuralBandit++ — results report")
     p.add_argument("--figures", default="figures")
     p.add_argument("--baseline", default="LinUCB")
     p.add_argument("--prefix", default="", help='e.g. "synthetic_" to report the fake-data runs')
@@ -99,7 +116,7 @@ def main():
     args = p.parse_args()
     os.makedirs(args.figures, exist_ok=True)
 
-    report = ["# NeuralBandit++ — results report", ""]
+    report = [f"# {args.title}", ""]
     loaded = {}
     for kind in ("stationary", "nonstationary"):
         setting = args.prefix + kind
@@ -110,29 +127,33 @@ def main():
         T = next(iter(data.values()))[0].shape[1]
         title = f"Forest Cover Type, {kind} ({T:,} rounds)"
         # figures: main methods + their +clip10 versions (all variants stay in the tables)
-        main = {k: v for k, v in data.items() if "+" not in k or k.endswith("+clip10")}
+        if args.plot:
+            main = {k: v for k, v in data.items() if k in args.plot}
+        else:
+            main = {k: v for k, v in data.items() if "+" not in k or k.endswith("+clip10")}
         plot_cumulative_regret(main, title, os.path.join(args.figures, f"{setting}_cumulative_regret.png"))
         plot_instantaneous_regret(main, title, os.path.join(args.figures, f"{setting}_instantaneous_regret.png"))
         if kind == "nonstationary":
             plot_drift_zoom(main, "Adaptation after each drift",
                             os.path.join(args.figures, "nonstationary_drift_zoom.png"))
         report += [f"## {setting.capitalize()}", "",
-                   f"![]({os.path.relpath(args.figures, args.results)}/{setting}_cumulative_regret.png)", "",
+                   f"![]({os.path.relpath(args.figures, args.results[0])}/{setting}_cumulative_regret.png)", "",
                    "Values are mean ± 95% confidence interval over runs. "
                    f"Last column: paired t-test of final cumulative regret against {args.baseline} "
                    "(negative = lower regret = better).", "",
                    summary_table(data, args.target, args.baseline), ""]
 
-    report += ["## Reproduction check (paper's Figure 1 claims)", "",
-               to_markdown(check(loaded.get("stationary"), loaded.get("nonstationary"))), ""]
+    if not args.no_checks:
+        report += ["## Reproduction check (paper's Figure 1 claims)", "",
+                   to_markdown(check(loaded.get("stationary"), loaded.get("nonstationary"))), ""]
     variants = sorted({"+" + k.split("+", 1)[1] for d in loaded.values() for k in d
                        if k.startswith("NeuralBandit2+")})
-    for v in variants:
+    for v in ([] if args.no_checks else variants):
         report += [f"### Same checks with the `{v}` variant standing in for NeuralBandit2/3", "",
                    to_markdown(check(loaded.get("stationary"), loaded.get("nonstationary"), v)), ""]
     report += ["## Cost: inference, training, latency, memory", "",
-               cost_table(os.path.join(args.results, "cost.csv")), ""]
-    path = os.path.join(args.results, "REPORT.md")
+               cost_table([os.path.join(d, "cost.csv") for d in args.results]), ""]
+    path = os.path.join(args.results[0], "REPORT.md")
     with open(path, "w") as fh:
         fh.write("\n".join(report))
     print("\n".join(report))
