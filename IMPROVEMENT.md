@@ -161,6 +161,64 @@ builds the comparison report. It only *reads* the reproduction's results.
 
 Use `git diff reproduction-v1` to see every change since the reproduction.
 
-## 6. Results
+## 6. Results (3 runs × 2.5M rounds, same seeds as the reproduction)
 
-*Filled in after the full experiments: see `results/improvement/REPORT.md`.*
+Full tables are in `results/improvement/REPORT.md`, with figures in
+`figures/improvement/`. Regret is cumulative (0.93 − reward), so lower is
+better. p-values come from paired t-tests by run seed.
+
+| Method | Stationary regret | vs LinUCB | Drifting regret | vs NeuralBandit2 |
+|---|---|---|---|---|
+| LinUCB (reproduced) | 526k | — | 1,258k | worse |
+| NeuralBandit2 (reproduced, as published) | 607k | worse (p = 0.014) | 780k | — |
+| **MCDropoutTS** (proposed) | 543k | worse (p = 0.003) | **696k** | **better (p = 0.005)** |
+| Abl-FixedGamma | 518k | tie (p = 0.38) | **663k** | better (p = 0.006) |
+| Abl-WithIW | 1,317k | freezes | 1,580k | freezes |
+| Abl-AdaptiveGamma (abstract's idea) | **514k** | **better (p = 0.026)** | 682k | better (p = 0.059) |
+| Abl-Dropout0.2 | **488k** | **better (p < 0.001)** | 902k | not significant |
+
+Last-100k accuracy, stationary: MCDropoutTS 73.5%, AdaptiveGamma 75.2%,
+Dropout0.2 75.9%, NeuralBandit2 70.5%, LinUCB 72.0%.
+
+Mean recovery time after a drift: MCDropoutTS 130k rounds (fastest of the
+neural methods), AdaptiveGamma 138k, NeuralBandit2 158k, FixedGamma 178k,
+LinUCB 280k.
+
+Cost: MCDropoutTS has a median decision latency of about 0.3 ms with 33k
+weights. NeuralBandit2 needs about 0.5 ms and 361k weights, and LinUCB
+about 0.07 ms and 63k numbers.
+
+### What the ablations say
+
+1. **The proposed method improves on the published one.** It has 11% less
+   regret on drifting data (696k vs 780k, p = 0.005) and 11% less on
+   stationary data (543k vs 607k). It also needs about 11× fewer weights
+   and runs faster.
+2. **Most of that gain comes from removing the 1/P weight**, not from the
+   uncertainty. Putting the weight back (Abl-WithIW) freezes the networks in
+   both settings. Removing it with no uncertainty at all (Abl-FixedGamma)
+   performs as well as or better than the proposed method.
+3. **MC-dropout Thompson sampling did not pay off at the paper's drift
+   spacing.** The short probes (drifts every 150k) showed much faster
+   recovery. With drifts every 500k, its faster recovery (130k vs 178k
+   rounds) is outweighed by the extra exploration it does during the long
+   calm periods.
+4. **The abstract's original idea, adaptive γ, is the most consistent.** It
+   is the only version that beats LinUCB on stationary data (514k vs 526k,
+   p = 0.026) while also beating NeuralBandit2 under drift (682k vs 780k;
+   p = 0.059, so not quite significant with 3 runs).
+5. **The dropout rate is a trade-off.** Dropout 0.2 is best on stationary
+   data (488k) but worst of the no-weight versions under drift (902k).
+
+### Honest summary for the write-up
+
+Against the published method, the improvement works: it is better in both
+settings, smaller and faster. Against the professor's bar, beating LinUCB, it
+works under drift (by a wide margin), but on stationary data only the
+adaptive-γ and dropout-0.2 versions clear it. The ablations attribute most
+of the gain to stable training (no importance weight). Uncertainty-directed
+exploration contributes faster drift recovery, but not lower overall regret
+at this drift frequency. The proposed main method was chosen before these
+runs, on short probes. Report it as the main method, and present the
+adaptive-γ result as a finding of the ablation study rather than switching
+the main method after seeing the results.
