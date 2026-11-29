@@ -1,42 +1,31 @@
 """
-data/covertype.py -- Load the Forest Cover Type dataset and turn it into the
+data/covertype.py - Load the Forest Cover Type dataset and turn it into the
 94 binary "context" features used in the paper.
 
-WHERE THE DATA COMES FROM
-  * default: downloaded straight from the UCI repository with
-        from ucimlrepo import fetch_ucirepo;  fetch_ucirepo(id=31)
-    (needs internet the first time; afterwards the processed result is cached
-    in data/covtype_binary.npz, so later runs work offline)
-  * --data <file>: a local copy instead -- the UCI file covtype.data(.gz),
-    or any CSV of the same table (with or without a header row).
-Columns are picked by NAME when names are available (10 measurements, then
-Wilderness_Area1-4, then Soil_Type1-40), so the order in which a source lists
-them does not matter.
-
 Paper, Section 5:
-  * 581,012 rows, shuffled.
-  * Each of the 10 continuous columns is cut into 5 equal-frequency bins and
+  581,012 rows, shuffled.
+  Each of the 10 continuous columns is cut into 5 equal-frequency bins and
     one-hot encoded  -> 10 x 5 = 50 binary features.
-  * The categorical columns are already one-hot in the raw file:
+  The categorical columns are already one-hot in the raw file:
         4 "wilderness area" columns + 40 "soil type" columns = 44 features.
-  * 50 + 44 = 94 binary features.  The 7 cover-type classes are the 7 actions.
+  50 + 44 = 94 binary features.  The 7 cover-type classes are the 7 actions.
 
 Because every row has exactly one "on" bin per continuous column (10), exactly
 one wilderness area (1) and exactly one soil type (1), every context has
-exactly 12 features equal to 1.  We exploit that: instead of storing a
-94-long vector of mostly zeros, we store the 12 positions that are 1.
+exactly 12 features equal to 1. Instead of storing a 94-long vector of mostly zeros, store the 12 positions that are 1.
 The models then only touch the weights for those 12 inputs, which is
-mathematically identical to multiplying by the full vector but ~8x faster.
+mathematically identical to multiplying by the full vector but much faster.
+
 """
 
 import os
 import numpy as np
 import pandas as pd
 
-N_CONTINUOUS = 10      # Elevation, Aspect, Slope, ... , Horizontal_Distance_To_Fire_Points
-N_BINS = 5             # equal-frequency bins per continuous column
-N_FEATURES = N_CONTINUOUS * N_BINS + 4 + 40   # = 94
-N_ACTIVE = N_CONTINUOUS + 1 + 1               # = 12 ones per row
+N_CONTINUOUS = 10 # Elevation, Aspect, Slope, ... 
+N_BINS = 5 # equal-frequency bins per continuous column
+N_FEATURES = N_CONTINUOUS * N_BINS + 4 + 40 # = 94
+N_ACTIVE = N_CONTINUOUS + 1 + 1 # = 12 ones per row
 N_ACTIONS = 7
 
 # UCI's documented order of the 10 measurement columns
@@ -54,13 +43,13 @@ def _load_raw(path=None):
         except ImportError:
             raise SystemExit("Install ucimlrepo (pip install ucimlrepo), "
                              "or pass --data <path to covtype.data.gz>")
-        uci = fetch_ucirepo(id=31)                     # UCI's id for Covertype
+        uci = fetch_ucirepo(id=31) # UCI's id for Covertype
         return _standard_order(uci.data.features, uci.data.targets.iloc[:, 0])
     first = pd.read_csv(path, header=None, nrows=1).iloc[0, 0]
-    if str(first).lstrip("-").isdigit():               # raw UCI file: no header,
-        arr = pd.read_csv(path, header=None).values    # already in standard order
+    if str(first).lstrip("-").isdigit(): # raw UCI file: no header,
+        arr = pd.read_csv(path, header=None).values # already in standard order
         return arr[:, :54], arr[:, 54]
-    df = pd.read_csv(path)                             # CSV with column names
+    df = pd.read_csv(path) # CSV with column names
     return _standard_order(df.iloc[:, :54], df.iloc[:, 54])
 
 
@@ -73,7 +62,7 @@ def _standard_order(features, labels):
     soil = sorted([c for c in cols if "soil" in c.lower()], key=number)
     measures = [c for c in cols if c not in wild and c not in soil]
     by_name = {c.lower(): c for c in measures}
-    if all(m.lower() in by_name for m in MEASUREMENTS):     # known names -> UCI order
+    if all(m.lower() in by_name for m in MEASUREMENTS): # known names -> UCI order
         measures = [by_name[m.lower()] for m in MEASUREMENTS]
     assert (len(measures), len(wild), len(soil)) == (10, 4, 40), \
         f"unexpected columns: {len(measures)} measurements, {len(wild)} wilderness, {len(soil)} soil"
@@ -84,14 +73,13 @@ def _standard_order(features, labels):
 
 def binarize(raw):
     """Convert the 54 raw columns into the 12 active-feature indices per row.
-
     Returns an int16 array of shape (n, 12).  Each entry is a column number
     in 0..93 of the (conceptual) 94-dimensional binary context.
     """
     n = raw.shape[0]
     idx = np.empty((n, N_ACTIVE), dtype=np.int16)
 
-    # --- continuous columns -> 5 equal-frequency bins each -----------------
+    # continuous columns -> 5 equal-frequency bins each 
     for j in range(N_CONTINUOUS):
         col = pd.Series(raw[:, j])
         # rank(method="first") breaks ties so that each bin really gets 20%
@@ -99,11 +87,11 @@ def binarize(raw):
         bins = pd.qcut(col.rank(method="first"), N_BINS, labels=False).values
         idx[:, j] = j * N_BINS + bins            # feature number 0..49
 
-    # --- wilderness area (raw cols 10..13) -> features 50..53 --------------
+    # wilderness area (raw cols 10..13) -> features 50..53
     wild = raw[:, 10:14].argmax(axis=1)
     idx[:, 10] = 50 + wild
 
-    # --- soil type (raw cols 14..53) -> features 54..93 --------------------
+    # soil type (raw cols 14..53) -> features 54..93 
     soil = raw[:, 14:54].argmax(axis=1)
     idx[:, 11] = 54 + soil
     return idx
@@ -111,7 +99,6 @@ def binarize(raw):
 
 def load_covertype(path=None, cache="data/covtype_binary.npz", seed=0):
     """Load, binarize, shuffle.  Result is cached to disk so it is fast later.
-
     Returns
     -------
     X_idx : (n, 12) int16   positions of the 1s in each 94-dim context

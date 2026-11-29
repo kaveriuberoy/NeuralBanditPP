@@ -1,53 +1,52 @@
 """
-evaluation/metrics.py -- Every number used to judge the methods, in three parts.
+evaluation/metrics.py - Every number used to judge the methods, in three parts.
 
-PART 1 -- PERFORMANCE METRICS, computed from saved rewards
+PART 1 - PERFORMANCE METRICS, computed from saved rewards
 
 Input everywhere: R, an array (runs x T) of 0/1 rewards, one row per run.
-Saving raw rewards means any metric can be added later without re-running.
+Saving raw rewards means any metric can be added later without rerunning.
 
   cumulative_reward    running total of rewards                (higher = better)
   cumulative_regret    running total of (reference - reward)   (lower = better)
                        reference = 0.93 reproduces the paper's Figure 1
-                       (an offline classifier that is right 93% of the time);
-                       reference = 1.0 is the textbook oracle regret.
+                       (an offline classifier that is right 93% of the time)
   instantaneous_regret regret per round, smoothed over a moving window
                        = 1 - moving accuracy                    (lower = better)
-  final_accuracy       accuracy over the last 100,000 rounds -- the
+  final_accuracy       accuracy over the last 100,000 rounds - the
                        "% of classification" the paper quotes
   adaptation_times     rounds after each drift until moving accuracy is back
-                       to 95% of its pre-drift level             (lower = faster)
+                       to 95% of its predrift level             (lower = faster)
   rounds_to_target     sample efficiency: rounds until moving accuracy first
-                       reaches a target (e.g. 65%)               (lower = better)
-  regret_between       regret accumulated in a time slice, e.g. after a drift
+                       reaches a target                         (lower = better)
+  regret_between       regret accumulated in a time slice, eg after a drift
 
-PART 2 -- STATISTICS: is a difference real, or just luck?
+PART 2 - STATISTICS: is a difference real, or just luck?
 
 Each method is run several times (different random start position and
-random seed).  Run i of every method uses the SAME start position, so runs
+random seed).  Run i of every method uses the same start position, so runs
 are naturally paired: run 3 of LinUCB and run 3 of NeuralBandit2 saw exactly
-the same data in the same order.  A paired test removes the luck of "which
-part of the data did this run start in", so it detects real differences
+the same data in the same order.  A paired test removes the luck of which
+part of the data did this run start in, so it detects real differences
 with fewer runs.
 
-  mean_ci(x)          mean and 95% confidence interval (t-distribution)
-  paired_test(a, b)   paired t-test on per-run values; returns mean
-                      difference, its 95% CI and the p-value.
-                      p < 0.05 -> conventionally "significant".
-                      With only 3 runs, treat p-values as rough guidance.
+  mean_ci(x)          mean and 95% confidence interval (t dist)
+  paired_test(a, b)   paired t test on per run values; returns mean
+                      difference, its 95% CI and the p value.
+                      p < 0.05 -> conventionally significant.
+                      With only 3 runs, treat p values as rough guidance.
 
-PART 3 -- COST: how expensive is each method to run?
+PART 3 - COST: how expensive is each method to run?
 
-The professor's list asks for inference/training cost, memory and latency.
+Inference/training cost, memory and latency.
 These are measured separately from the long experiments, on a short run,
 so timing code never slows down or disturbs the main results.
 
-For each algorithm we play `steps` rounds (after a warm-up) and time every
+For each algorithm we play steps rounds (after a warm-up) and time every
 call with time.perf_counter_ns():
 
-  select_us_mean    average time to CHOOSE an action  (inference cost)
-  update_us_mean    average time to LEARN from a reward (training cost)
-  latency_p50_us,   median and 95th-percentile time of one decision
+  select_us_mean    average time to choose an action  (inference cost)
+  update_us_mean    average time to learn from a reward (training cost)
+  latency_p50_us,   median and 95th percentile time of one decision
   latency_p95_us    (choose + learn): what a live system would feel
   rounds_per_sec    throughput
   n_params          number of learned numbers in the model
@@ -66,9 +65,7 @@ import numpy as np
 from scipy import stats
 
 
-# ============================================================================
-# PART 1 -- performance metrics
-# ============================================================================
+# PART 1 - performance metrics
 
 PAPER_REFERENCE = 0.93
 
@@ -84,7 +81,7 @@ def cumulative_reward(R):
 
 
 def cumulative_regret(R, reference=PAPER_REFERENCE):
-    return np.cumsum(reference - R, axis=1, dtype=np.float64)   # float64: 1.5M-term sums
+    return np.cumsum(reference - R, axis=1, dtype=np.float64)   # float64, 1.5M-term sums
 
 
 def instantaneous_regret(R, window=10_000):
@@ -100,7 +97,7 @@ def regret_between(R, start, end=None, reference=1.0):
 
 
 def adaptation_times(r, drift_every, window=10_000, pre=50_000, frac=0.95):
-    """For ONE run. Returns a list, one entry per drift (NaN = never recovered)."""
+    """For one run. Returns a list, one entry per drift (NaN = never recovered)."""
     ma = moving_avg(r, window)
     out = []
     for d in range(drift_every, len(r), drift_every):
@@ -112,16 +109,14 @@ def adaptation_times(r, drift_every, window=10_000, pre=50_000, frac=0.95):
 
 
 def rounds_to_target(r, target, window=10_000, horizon=None):
-    """For ONE run. First round at which the moving accuracy reaches `target`
-    (searching only the first `horizon` rounds, e.g. before the first drift)."""
+    """For one run. First round at which the moving accuracy reaches target
+    (searching only the first horizon rounds, eg before the first drift)."""
     ma = moving_avg(r[:horizon], window)
     hit = np.flatnonzero(ma >= target)
     return float(hit[0] + window) if len(hit) else np.nan
 
 
-# ============================================================================
-# PART 2 -- statistics
-# ============================================================================
+# PART 2 - statistics
 
 def mean_ci(x, conf=0.95):
     x = np.asarray(x, dtype=float)
@@ -135,7 +130,7 @@ def mean_ci(x, conf=0.95):
 
 
 def paired_test(a, b, conf=0.95):
-    """Compare per-run values a vs b (same length, same run order)."""
+    """Compare per run values a vs b (same length, same run order)."""
     a, b = np.asarray(a, float), np.asarray(b, float)
     d = a - b
     mean, half = mean_ci(d, conf)
@@ -150,10 +145,7 @@ def fmt(mean, half, digits=0):
         return f"{mean:,.{digits}f}"
     return f"{mean:,.{digits}f} ± {half:,.{digits}f}"
 
-
-# ============================================================================
-# PART 3 -- cost (time, latency, memory)
-# ============================================================================
+# PART 3 - cost (time, latency, memory)
 
 def _state_bytes(obj, seen=None):
     """Total size of all numpy arrays reachable from an object."""
@@ -169,7 +161,7 @@ def _state_bytes(obj, seen=None):
             total += _state_bytes(v, seen)
     elif hasattr(obj, "__dict__"):
         for k, v in vars(obj).items():
-            if k.startswith("_") or k == "rng":      # skip caches and the RNG
+            if k.startswith("_") or k == "rng": # skip caches and the RNG
                 continue
             total += _state_bytes(v, seen)
     return total

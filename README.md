@@ -24,7 +24,7 @@ NeuralBanditPP/
 ├── algorithms/
 │   ├── baselines.py           (R) Random, Banditron, LinUCB, CTS
 │   ├── neural_bandit.py       (R) NeuralBandit1 / 2 / 3
-│   └── mc_dropout_bandit.py   (I) MCDropoutTS + its ablations
+│   └── mc_dropout_bandit.py   (I) MCDropoutTS, its tuned versions and ablations
 ├── models/
 │   ├── mlp_bank.py            (R) the paper's networks (many MLPs at once)
 │   └── mc_dropout_mlp.py      (I) networks with dropout -> uncertainty
@@ -38,11 +38,14 @@ NeuralBanditPP/
 ├── evaluation/
 │   ├── metrics.py             regret, reward, adaptation, statistics, cost
 │   └── report.py              figures, PASS/FAIL checks, REPORT.md
-├── llm/                       empty on purpose (see its README)
+├── probes/                    short single-seed probes behind the paper's tuning tables
 └── results/                   each folder: REPORT.md, cost.csv, figures/, raw/
     ├── reproduction/          (R) the paper-faithful reproduction
     ├── diagnostics/           (R) why NeuralBandit freezes (not the reproduction)
-    └── improvement/           (I) MC dropout vs. the reproduction
+    ├── improvement/           (I) first MC-dropout version + ablations (3 runs)
+    └── capped/                FINAL: 10-run comparison of the faithful methods,
+                               the capped/fixed NeuralBandits and the tuned
+                               MC-dropout methods (REPORT.md, REPORT_vs_NB3fix.md)
 ```
 
 Git keeps the reproduction frozen as the tag `reproduction-v1`. `git log`
@@ -70,13 +73,27 @@ python main.py cost --out results/reproduction
 python main.py report --results results/reproduction
 ```
 
+**The final comparison** (`results/capped/`, 10 runs each; section 5 and
+IMPROVEMENT.md) was produced with:
+
+```bash
+python main.py run --runs 10 --out results/capped --algos LinUCB CTS Banditron Random
+python main.py run --runs 10 --out results/capped --algos NeuralBandit2
+python main.py run --runs 10 --out results/capped --algos NeuralBandit2 --clip_iw 10 --tag clip10
+python main.py run --runs 10 --out results/capped --algos NeuralBandit3 --clip_iw 10 --nb3_exp3_reward full --tag clip10+full
+python main.py run --runs 10 --out results/capped --algos MCDropoutTS-Tuned MCDropoutTS-Tuned-BCE
+#   ...each line repeated with --nonstationary
+python main.py cost --out results/capped --algos MCDropoutTS-Tuned MCDropoutTS-Tuned-BCE
+python main.py cost --out results/capped --algos NeuralBandit3 --clip_iw 10 --nb3_exp3_reward full --tag clip10+full
+python main.py report --results results/capped results/reproduction \
+       --plot Random Banditron LinUCB CTS NeuralBandit2 NeuralBandit2+clip10 \
+              NeuralBandit3+clip10+full MCDropoutTS-Tuned MCDropoutTS-Tuned-BCE
+# add --baseline NeuralBandit3+clip10+full for the t-tests in REPORT_vs_NB3fix.md
+```
+
 `python main.py run --help` lists every option. `--algos` takes method names,
 or the shortcuts `PAPER` (Figure 1's six methods, the default) and
 `IMPROVEMENT`.
-
-**Runtime** (one 2.5M-round run on one core): Random and Banditron under 1 min,
-LinUCB and CTS about 2 min, NB2 about 14 min, NB3 about 17 min. Runs are
-spread over your CPU cores.
 
 ---
 
@@ -96,7 +113,7 @@ material to override something the paper states.
 | Update | eq. (1): λ·x·δ / P_t(k) | same, applied to the **played** action |
 | Drift | classes rotate (1→2, …, 7→1) every 500,000 rounds | same |
 | Regret | vs. an offline classifier with 93% accuracy | 0.93 − reward, summed |
-| Runs | 10 | 3 (compute limit; use `--runs 10`) |
+| Runs | 10 | 10 in the final comparison (`results/capped/`); 3 in the first pass (`results/reproduction/`) |
 | Methods | Random, Banditron, LinUCB, CTS, NB2, NB3 | same |
 
 **Ambiguities, and how we settled them.** The sources are the follow-up
@@ -281,6 +298,16 @@ bandit, EXP3, learn which to trust:
 - **NeuralBandit3:** one EXP3 per action, so each action can be scored by a
   different model. *Our choice:* only the played action's EXP3 is updated,
   since only it observed a result. The paper is ambiguous on this.
+- **The NeuralBandit3 fix (`--nb3_exp3_reward full`, not in the paper).**
+  As published, NeuralBandit3 collapses (section 5). The cause: a network
+  frozen at output 1 wins the argmax, its action is played, and on reward 0
+  EXP3's update adds nothing, so the frozen model is never penalised. The fix
+  scores *all 15 models* of the played action each round by how well each
+  one predicted the outcome, reward 1 − (prediction − reward)², and updates
+  that action's EXP3 with every score at once (`EXP3.update_all` in
+  `exploration/paper.py`). No importance weight is needed: every model's
+  prediction for the played action is known. A frozen model now loses trust
+  every time it is wrong.
 
 ### `algorithms/baselines.py` — the comparison methods
 
@@ -343,104 +370,125 @@ The file has three parts:
 
 ## 5. Reproduction results
 
-### 5a. Paper-faithful reproduction (3 runs × 2.5M rounds, protocol in section 1b)
+All numbers below are from `results/capped/REPORT.md`: **10 runs × 2.5M
+rounds** per method, paired by run seed (the faithful NeuralBandit3 and
+the plain-capped NeuralBandit3 have 3 runs; they collapse either way).
+Regret is cumulative regret against the paper's 93% reference; ± is a 95%
+confidence interval; p-values are paired t-tests against LinUCB.
 
-Full tables are in `results/reproduction/REPORT.md`, with figures in
-`results/reproduction/figures/`.
+### 5a. Paper-faithful reproduction (protocol in section 1b)
 
 | Method | Accuracy, last 100k (paper) | Stationary regret (Fig. 1) | Non-stationary regret (Fig. 1) |
 |---|---|---|---|
-| Random | 14.4% | 1,968k (~2,000k) ✓ | 1,968k (~1,970k) ✓ |
-| Banditron | 58.7% (57%) | 897k (~945k) ✓ | 1,007k (~1,070k) ✓ |
-| LinUCB | 72.0% (72%) | 526k (~545k) ✓ | 1,258k (~1,490k) ✗ lower |
-| CTS | 71.9% (73%) | 527k (~545k) ✓ | 1,282k (~1,570k) ✗ lower |
-| NeuralBandit2 | 70.5% (76%) | 607k (~460k) ✗ higher | **780k (~765k) ✓** |
-| NeuralBandit3 | 29.4% (73%) | 1,596k (~545k) ✗ | 1,943k (~665k) ✗ |
+| Random | 14.3% | 1,968k (~2,000k) ✓ | 1,968k (~1,970k) ✓ |
+| Banditron | 58.6% (57%) | 890k (~945k) ✓ | 998k (~1,070k) ✓ |
+| LinUCB | 71.9% (72%) | 527k (~545k) ✓ | 1,289k (~1,490k) ✓ |
+| CTS | 71.9% (73%) | 528k (~545k) ✓ | 1,293k (~1,570k) ✗ lower |
+| NeuralBandit2 | 69.9% (76%) | 612k (~460k) ✗ higher | **773k (~765k) ✓** |
+| NeuralBandit3 | 29.5% (73%) | 1,590k (~545k) ✗ | 1,944k (~665k) ✗ |
 
 (✓ = within 15% of the value read off Figure 1.)
 
 **What reproduces**
 
-- All four baselines on stationary data, to within a few percent of Figure 1.
-- Random and Banditron on non-stationary data.
-- NeuralBandit2 on **non-stationary** data. It has the lowest regret of all
-  methods (780k vs LinUCB 1,258k, p = 0.006), matching Figure 1's value.
-- Banditron adapting faster than LinUCB and CTS after the first drift.
+- All four baselines on stationary data, and Random, Banditron and LinUCB on
+  non-stationary data, to within 15% of Figure 1.
+- NeuralBandit2 on **non-stationary** data: 773k, Figure 1's value, and far
+  below LinUCB (−516k, p < 0.001).
+- Banditron adapting faster than LinUCB and CTS after the first drift (N1).
 
-**What does not reproduce**
+**What does not reproduce as published**
 
-- **The professor's criterion on stationary data (S1).** As published,
-  NeuralBandit2 ends with *more* regret than LinUCB: 607k vs 526k, p = 0.014.
-  Its accuracy, 70.5%, falls short of the paper's 76%.
-- **NeuralBandit3.** It is near-random on both streams: 29% stationary,
-  with runs ranging from 5% to 49%, and 4% non-stationary.
-- **LinUCB and CTS on non-stationary data** come out *better* than in the
-  paper (16–18% less regret). The paper gives neither α nor v, so their drift
-  behaviour depends on our choice of these settings.
+- **The professor's criterion on stationary data (S1).** NeuralBandit2 ends
+  with *more* regret than LinUCB: 612k vs 527k (+85k, p < 0.001), and 69.9%
+  accuracy instead of 76%.
+- **NeuralBandit3** is near-random on both streams (29.5% and 4.2%).
+- CTS under drift comes out *better* than in the paper. The paper gives
+  neither α (LinUCB) nor v (CTS), so their drift behaviour depends on our
+  choice of these settings.
 
-**Why the neural methods fall short.** The diagnostics show why. With γ =
-0.005, an explored action's update is multiplied by 1/P ≈ 1,400. That drives
-its sigmoid output to exactly 0 or 1, where the squared-error gradient
-vanishes, so the network stops learning. NeuralBandit3 suffers most because
-it lets a separate EXP3 per action pick a model, so a single frozen network
-that always outputs 1 can capture an action. This is the opposite of the
-paper's argument that NeuralBandit3 is more robust to "bad local minima".
+**Why.** With γ = 0.005 an explored action's update is multiplied by
+1/P ≈ 1,400. That drives the sigmoid output to exactly 0 or 1, where the
+squared-error gradient o(1 − o) vanishes, and the network stops learning.
+NeuralBandit3 suffers most: a frozen network that always outputs 1 wins the
+argmax for its action, and its EXP3 never penalises it (section 4).
 
-### 5b. Diagnostics (not part of the reproduction; `results/diagnostics/`)
+### 5b. With the two fixes (approved by the professor; not in the paper)
 
-These were run before the faithful protocol was fixed: 1.5M rounds, networks
-with biases.
+- **Cap the importance weight at 10** (`--clip_iw 10`): the professor
+  approved this.
+- **Fix NeuralBandit3's EXP3** (`--nb3_exp3_reward full`, section 4). The cap
+  alone does *not* fix NeuralBandit3; it still collapses (1,598k).
+
+| Method | Accuracy, last 100k | Stationary regret | vs LinUCB | Non-stationary regret | vs LinUCB |
+|---|---|---|---|---|---|
+| LinUCB | 71.9% | 527k | — | 1,289k | — |
+| NeuralBandit2+clip10 | 77.9% | 438k ± 5k | −89k (p < 0.001) | 579k ± 11k | −711k (p < 0.001) |
+| NeuralBandit3+clip10 | 14.1% | 1,598k | (3 runs) | 1,651k | (3 runs) |
+| **NeuralBandit3+clip10+full** | **81.0%** | **367k ± 8k** | **−160k (p < 0.001)** | **568k ± 19k** | **−721k (p < 0.001)** |
+
+With both fixes, every qualitative claim of Figure 1 about the neural
+methods holds: S1 (beats LinUCB), S3 (Banditron worst), N2 (both beat
+Banditron under drift) and N3 (NeuralBandit3 ≤ NeuralBandit2 under drift;
+the difference, 568k vs 579k, is not significant, p = 0.29). NeuralBandit3's
+non-stationary regret lands within 15% of Figure 1. The remaining FAILs in
+that table are cases where the fixed methods do *better* than the paper
+(81.0% accuracy vs 73%; 367k regret vs ~545k).
+
+### 5c. Diagnostics (`results/diagnostics/`, 1.5M rounds, networks with biases)
 
 | Change (NOT in the paper) | NeuralBandit2 acc. | Effect |
 |---|---|---|
 | none (as published, with biases) | 67.1% | networks freeze |
 | cap 1/P at 5 | 78.3% | beats LinUCB |
-| cap 1/P at 10 | 76.7% | beats LinUCB (regret 286k vs 316k, p = 0.005) |
+| cap 1/P at 10 | 76.7% | beats LinUCB (regret 285k vs 316k, p = 0.011) |
 | cap 1/P at 50 | 73.8% | accuracy beats LinUCB, regret does not |
 | eq. (1) "best guess" reading | 73.7% | — |
 
-With a cap of 10, NeuralBandit3 reaches 73.9%, which is the paper's number.
-This means the paper's stationary results are recovered once the importance
-weights are kept small. The paper does not describe doing that. The first
-author's 2021 code drops the weights altogether.
+In these 1.5M-round diagnostics NeuralBandit3 with a cap of 10 averaged
+73.9%, the paper's number. That did not hold up: over the full 2.5M-round
+protocol, capped NeuralBandit3 collapses (5b). Only the EXP3 fix makes it
+reliable.
 
-### 5c. Cost (`results/reproduction/cost.csv`)
+### 5d. Cost (`results/capped/cost.csv`)
 
-NeuralBandit2 has a median decision latency of about 0.5 ms, roughly 7× that
-of LinUCB. It also has about 6× as many learned weights (no-bias count),
-because the committee trains 15 models × 7 networks.
+| Method | Latency p50 | Parameters | Model memory |
+|---|---|---|---|
+| LinUCB | 73 µs | 63k | 494 KB |
+| NeuralBandit2 | 386 µs | 361k | 7,888 KB |
+| NeuralBandit3 (+clip10+full) | 539 µs | 361k | 7,889 KB |
+| MCDropoutTS-Tuned-BCE | 247 µs | 33k | 260 KB |
 
-### 5d. Implications for the project
-
-The gap (step 4 of the workflow) is well supported. A fixed γ combined with
-1/P weighting makes the published method unstable. It loses to LinUCB on
-stationary data and only wins under drift. An exploration rate driven by
-uncertainty (MC dropout) keeps P(k) from becoming tiny, which addresses
-exactly this. Compare your method against the faithful NeuralBandit2, and
-against the capped diagnostic version, so any gain is credited to the
-uncertainty mechanism rather than to smaller weights alone.
+The committee is expensive: 15 models × 7 networks.
 
 ## 6. Reproduction variants (command-line switches)
 
 | Switch | What it tests |
 |---|---|
-| `--clip_iw 5 / 10 / 50` | *(diagnostic, not in the paper)* cap on the importance weight 1/P |
+| `--clip_iw 5 / 10 / 50` | cap on the importance weight 1/P (10 is the approved fix) |
+| `--nb3_exp3_reward full` | NeuralBandit3 fix: score all 15 models of the played action by prediction accuracy (section 4) |
+| `--nb3_exp3_reward accuracy` | *(diagnostic)* score only the chosen model by prediction accuracy |
 | `--update_rule greedy_only` | *(diagnostic)* eq. (1)'s printed indicator 1[k̂ = k] taken literally. Theorem 1 rules this reading out |
 | `--use_bias` | *(diagnostic)* add bias terms (the paper has none) |
-| `--nb3_exp3_reward accuracy` | *(diagnostic)* NeuralBandit3's per-action EXP3 trusts a model for how well it *predicted* the outcome, 1 − (prediction − reward)², instead of the raw 0/1 reward |
-| `--tag NAME` | labels the variant in results, e.g. `NeuralBandit2+eq1` |
+| `--tag NAME` | labels the variant in results, e.g. `NeuralBandit2+clip10` |
 
 These are options of `python main.py run` and `python main.py cost`.
 `python main.py report` runs the PASS/FAIL checks once per NeuralBandit2
-variant it finds. For example, the diagnostics were run with:
-
-```bash
-python main.py run --data covtype.data.gz --runs 3 --steps 1500000 --use_bias \
-       --algos NeuralBandit2 --clip_iw 10 --tag clip10 --out results/diagnostics
-```
+variant it finds, and once for each NeuralBandit3-only variant (such as
+`+clip10+full`, paired with `NeuralBandit2+clip10`).
 
 ## 7. The improvement
 
-The MC-dropout improvement, its ablations and results are described in
-[IMPROVEMENT.md](IMPROVEMENT.md). Its code lives in the files marked (I) in
-the tree at the top, and its results in `results/improvement/`.
+The MC-dropout improvement, its tuned versions, ablations and results are in
+[IMPROVEMENT.md](IMPROVEMENT.md). Headline (10 runs, paired t-tests):
+
+- **MCDropoutTS-Tuned-BCE** has lower non-stationary regret than the fixed
+  NeuralBandit3, 517k vs 568k (-51k, p < 0.001), recovers 2-5x faster after
+  each drift, and runs at 2.2x lower latency with 11x fewer parameters.
+- **The MC dropout is not why.** Removing dropout altogether
+  (`Abl-BCE-NoDropout`) lowers regret further, to 401k stationary and 495k
+  non-stationary (both p < 0.001), the lowest non-stationary regret of every
+  method. The gain comes from training: no importance weight, a learning step
+  of 1 and cross-entropy loss.
+- **MCDropoutTS-Tuned** (squared error) ties the fixed NeuralBandit3 on
+  stationary data (367k vs 367k, p = 0.96) but collapses in 2 of 10 drift runs.

@@ -1,5 +1,5 @@
 """
-nonstationary/stream.py -- Turns the dataset into an online contextual-bandit "game".
+nonstationary/stream.py - Turns the dataset into an online contextual-bandit.
 
 At each round t:
   1. The environment shows a context x_t (one row of the dataset).
@@ -11,10 +11,10 @@ At each round t:
      ordinary supervised classification.
 
 Paper details reproduced here:
-  * "the dataset is played in loop"         -> row index wraps around with %.
-  * "each run began at a random position"   -> random start offset per run.
-  * Non-stationary version: "swapping classes with a circular cycle
-    (1->2, 2->3, ..., 7->1) every 500,000 iterations".  After the first
+  * the dataset is played in loop -> row index wraps around with %.
+  * each run began at a random position -> random start offset per run.
+  * Non-stationary version: swapping classes with a circular cycle
+    (1->2, 2->3, ..., 7->1) every 500,000 iterations.  After the first
     drift, the action that earns reward for a true class c is (c+1) mod 7;
     after the second drift it is (c+2) mod 7, and so on.
 """
@@ -32,7 +32,7 @@ class BanditStream:
         self.nonstationary = nonstationary
         self.drift_every = drift_every
         rng = np.random.default_rng(seed)
-        self.start = int(rng.integers(self.n))   # random starting row
+        self.start = int(rng.integers(self.n)) # random starting row
         self.t = 0
 
     def correct_action(self, t):

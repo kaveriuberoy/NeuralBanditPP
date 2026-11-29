@@ -1,50 +1,50 @@
 """
-algorithms/neural_bandit.py -- NeuralBandit1, 2 and 3 (the paper's method).
+algorithms/neural_bandit.py -  NeuralBandit1, 2 and 3 (the paper's method).
 
 Every algorithm in this repository has the same two methods:
     arm = algo.select(x_idx)            choose an action for this context
     algo.update(x_idx, arm, reward)     learn from the single revealed reward
 
-NeuralBandit1 (Algorithm 1)
+NeuralBandit1 
     One model = one network per action (fixed hidden size and learning step).
     Play the highest-scoring action with prob. 1-gamma, a random one with
     prob. gamma. Train only the played action's network, with the gradient
-    divided by the probability it was played (eq. 1, Theorem 1).
+    divided by the probability it was played.
 
-NeuralBandit2 (Algorithm 2)
+NeuralBandit2 
     15 NeuralBandit1 models (hidden 1,5,25,50,100 x step 0.01,0.1,1) and ONE
     EXP3 that picks which model chooses the action each round.  All models
     train on every observed reward.
     Documented choice: the importance weight uses the true probability that
     the action was played,  P(k) = sum_m P_exp3(m) * P_m(k),  which keeps the
-    update unbiased (Theorem 1) for the committee as a whole.
+    update unbiased for the committee as a whole.
 
-NeuralBandit3 (Algorithm 3)
+NeuralBandit3 
     One EXP3 PER ACTION: for each action its own EXP3 picks which model's
     network scores it, so different actions can use different models.
     Documented choice: only the played action's EXP3 is updated, because
-    only it observed a reward for the model it picked (paper is ambiguous).
+    only it observed a reward for the model it picked. A frozen network that always says 1
+    loses weight every time its action is wrong; with reward it is
+    never penalised and can take over.
 
-`clip_iw` (default None = paper) caps the importance weight; see
-models/mlp_bank.py for why this matters.
+`clip_iw` (default None = paper) caps the importance weight.
 
-`update_rule` -- two readings of the paper:
+`update_rule` - two readings of the paper:
     "played"      (default, = the paper) Algorithm 1: train the network of the
-                  action that was PLAYED, gradient divided by P(played).
-                  Confirmed by (a) the proof of Theorem 1, which averages over
-                  the played action with weights P_t(k), and (b) the first
-                  author's own 2021 re-implementation, which trains the played
-                  action's network.
-    "greedy_only" DIAGNOSTIC ONLY.  Eq. (1)'s indicator printed as 1[k_hat = k]
+                  action that was played, gradient divided by P(played).
+    "greedy_only" DIAGNOSTIC ONLY.  Eq. 1's indicator printed as 1[k_hat = k]
                   taken literally (train only when the played action was the
-                  best guess).  Theorem 1 does not hold for this reading, so it
-                  is treated as a typo, not as the method.
-
-`exp3_reward` (NeuralBandit3 only) -- two readings of "update each EXP3":
+                  best guess).  
+`exp3_reward` (NeuralBandit3 only) - two readings of "update each EXP3":
     "reward"   (default) the played action's EXP3 gets the 0/1 reward.
     "accuracy" the played action's EXP3 gets 1 - (prediction - reward)^2: a
-               model is trusted for how well it PREDICTED the outcome, not
+               model is trusted for how well it predicted the outcome, not
                for whether the action happened to be right.
+    "full"     THE FIX (not in the paper). Every model's prediction for the
+               played action is known, so the played action's EXP3 scores all
+               15 models at once, each by 1 - (prediction - reward)^2
+               (EXP3.update_all). A frozen network that always says 1 loses
+               trust every time its action is wrong.
 """
 
 import numpy as np
@@ -97,7 +97,7 @@ class NeuralBandit2:
         return self.bank.n_params()
 
     def select(self, x_idx):
-        O = self.bank.forward(x_idx)                   # (K, M)
+        O = self.bank.forward(x_idx) # (K, M)
         self.greedy_per_model = O.argmax(axis=0)
         self.m = self.exp3.draw()
         return egreedy_draw(self.greedy_per_model[self.m], self.K, self.gamma, self.rng)
@@ -106,7 +106,7 @@ class NeuralBandit2:
         pm = self.exp3._p
         p = (1 - self.gamma) * pm[self.greedy_per_model == arm].sum() + self.gamma / self.K
         models = None
-        if self.update_rule == "greedy_only":          # only models whose best guess was played
+        if self.update_rule == "greedy_only": # only models whose best guess was played
             models = (self.greedy_per_model == arm).astype(float)
         self.bank.update(x_idx, arm, reward, 1.0 / p, models)
         self.exp3.update(self.m, reward)
@@ -134,9 +134,13 @@ class NeuralBandit3:
 
     def update(self, x_idx, arm, reward):
         m = self.mk[arm]
-        pred = self.bank._O[arm, m]                     # chosen model's prediction (before training)
+        pred = self.bank._O[arm, m] # chosen model's prediction (before training)
         if not (self.update_rule == "greedy_only" and arm != self.greedy):
             p = egreedy_prob(arm, self.greedy, self.K, self.gamma)
             self.bank.update(x_idx, arm, reward, 1.0 / p)
+        if self.exp3_reward == "full":
+            # every model's prediction for the played action is known, so score all 15
+            self.exp3s[arm].update_all(1.0 - (self.bank._O[arm] - reward) ** 2)
+            return
         r = reward if self.exp3_reward == "reward" else 1.0 - (pred - reward) ** 2
         self.exp3s[arm].update(m, r)

@@ -220,7 +220,8 @@ def main():
     g.add_argument("--use_bias", action="store_true", help="add bias terms to the networks")
     g.add_argument("--update_rule", default="played", choices=["played", "greedy_only"],
                    help="greedy_only = eq. (1)'s printed indicator taken literally")
-    g.add_argument("--nb3_exp3_reward", default="reward", choices=["reward", "accuracy"])
+    g.add_argument("--nb3_exp3_reward", default="reward", choices=["reward", "accuracy", "full"],
+                   help="full = the NeuralBandit3 fix: score all 15 models of the played action")
 
     r = sub.add_parser("run", parents=[common], help="play methods and save rewards")
     r.add_argument("--steps", type=int, default=2_500_000, help="paper's Figure 1: 2.5M rounds")

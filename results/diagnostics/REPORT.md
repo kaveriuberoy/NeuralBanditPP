@@ -1,4 +1,4 @@
-# Diagnostics (1.5M rounds, NOT the reproduction): why NeuralBandit freezes
+# Diagnostics (1.5M rounds, NOT the reproduction)
 
 ## Stationary
 
@@ -11,17 +11,17 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 | Banditron | 3 | 556,059 ± 3,754 | 661,059 ± 3,754 | 838,941 ± 3,754 | 57.6 ± 4.9% | 0.429 ± 0.024 | n/a | +239,921 (p=0.000) |
 | LinUCB | 3 | 316,138 ± 596 | 421,138 ± 596 | 1,078,862 ± 596 | 72.0 ± 0.4% | 0.279 ± 0.003 | 10,000 ± 0 | — |
 | CTS | 3 | 317,160 ± 1,549 | 422,160 ± 1,549 | 1,077,840 ± 1,549 | 71.9 ± 0.4% | 0.279 ± 0.004 | 10,000 ± 0 | +1,022 (p=0.133) |
-| NeuralBandit1 | 3 | 727,390 ± 263,210 | 832,390 ± 263,210 | 667,610 ± 263,210 | 44.7 ± 17.5% | 0.554 ± 0.176 | n/a | +411,252 (p=0.021) |
-| NeuralBandit1+clip10 | 3 | 283,765 ± 907 | 388,765 ± 907 | 1,111,235 ± 907 | 77.0 ± 0.1% | 0.226 ± 0.007 | 17,124 ± 15,096 | -32,373 (p=0.000) |
-| NeuralBandit1+eq1 | 3 | 277,151 ± 2,919 | 382,151 ± 2,919 | 1,117,849 ± 2,919 | 77.2 ± 0.6% | 0.227 ± 0.004 | 13,632 ± 2,783 | -38,987 (p=0.000) |
-| NeuralBandit2 | 3 | 423,892 ± 30,147 | 528,892 ± 30,147 | 971,108 ± 30,147 | 67.1 ± 2.6% | 0.327 ± 0.015 | 210,432 ± 49,137 | +107,753 (p=0.004) |
-| NeuralBandit2+clip10 | 3 | 286,400 ± 8,383 | 391,400 ± 8,383 | 1,108,600 ± 8,383 | 76.7 ± 0.1% | 0.227 ± 0.009 | 15,878 ± 6,501 | -29,739 (p=0.004) |
+| NeuralBandit1 | 3 | 666,264 ± 65 | 771,264 ± 65 | 728,736 ± 65 | 48.7 ± 0.6% | 0.514 ± 0.011 | n/a | +350,126 (p=0.000) |
+| NeuralBandit1+clip10 | 3 | 283,385 ± 4,101 | 388,385 ± 4,101 | 1,111,615 ± 4,101 | 77.0 ± 0.7% | 0.227 ± 0.007 | 19,317 ± 13,069 | -32,754 (p=0.001) |
+| NeuralBandit1+eq1 | 3 | 275,834 ± 4,297 | 380,834 ± 4,297 | 1,119,166 ± 4,297 | 77.2 ± 0.6% | 0.225 ± 0.003 | 14,387 ± 2,998 | -40,305 (p=0.001) |
+| NeuralBandit2 | 3 | 422,024 ± 37,536 | 527,024 ± 37,536 | 972,976 ± 37,536 | 67.1 ± 3.6% | 0.326 ± 0.033 | 273,046 ± 665,310 | +105,885 (p=0.007) |
+| NeuralBandit2+clip10 | 3 | 285,428 ± 13,387 | 390,428 ± 13,387 | 1,109,572 ± 13,387 | 76.7 ± 0.6% | 0.228 ± 0.009 | 16,891 ± 11,287 | -30,710 (p=0.011) |
 | NeuralBandit2+clip5 | 2 | 262,228 ± 11,016 | 367,228 ± 11,016 | 1,132,772 ± 11,016 | 78.3 ± 3.3% | 0.214 ± 0.048 | 13,816 ± 22,471 | — |
 | NeuralBandit2+clip50 | 2 | 326,288 ± 37,725 | 431,288 ± 37,725 | 1,068,712 ± 37,725 | 73.8 ± 7.6% | 0.261 ± 0.010 | 31,369 ± 86,110 | — |
-| NeuralBandit2+eq1 | 3 | 320,375 ± 30,840 | 425,375 ± 30,840 | 1,074,625 ± 30,840 | 73.7 ± 4.1% | 0.259 ± 0.047 | 18,784 ± 6,911 | +4,237 (p=0.608) |
-| NeuralBandit3 | 3 | 812,757 ± 272,273 | 917,757 ± 272,273 | 582,243 ± 272,273 | 38.5 ± 17.6% | 0.612 ± 0.177 | n/a | +496,619 (p=0.016) |
-| NeuralBandit3+clip10 | 3 | 347,631 ± 35,361 | 452,631 ± 35,361 | 1,047,369 ± 35,361 | 73.9 ± 2.5% | 0.259 ± 0.032 | 119,042 ± 203,999 | +31,493 (p=0.064) |
-| NeuralBandit3+clip10+acc | 3 | 455,440 ± 383,935 | 560,440 ± 383,935 | 939,560 ± 383,935 | 64.4 ± 29.0% | 0.354 ± 0.288 | 182,338 ± 98,035 | +139,302 (p=0.259) |
+| NeuralBandit2+eq1 | 3 | 321,039 ± 9,884 | 426,039 ± 9,884 | 1,073,961 ± 9,884 | 72.5 ± 0.7% | 0.269 ± 0.010 | 15,701 ± 3,040 | +4,900 (p=0.181) |
+| NeuralBandit3 | 3 | 786,637 ± 237,264 | 891,637 ± 237,264 | 608,363 ± 237,264 | 40.4 ± 15.4% | 0.594 ± 0.155 | n/a | +470,499 (p=0.013) |
+| NeuralBandit3+clip10 | 3 | 705,989 ± 1,010,041 | 810,989 ± 1,010,041 | 689,011 ± 1,010,041 | 46.4 ± 73.8% | 0.542 ± 0.761 | 89,548 | +389,851 (p=0.239) |
+| NeuralBandit3+clip10+acc | 3 | 686,611 ± 687,755 | 791,611 ± 687,755 | 708,389 ± 687,755 | 46.7 ± 53.9% | 0.533 ± 0.527 | 191,908 | +370,473 (p=0.146) |
 
 ## Nonstationary
 
@@ -34,25 +34,25 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 | Banditron | 3 | 599,620 ± 24,386 | 704,620 ± 24,386 | 795,380 ± 24,386 | 56.3 ± 4.5% | 0.432 ± 0.048 | n/a | 104,134 ± 101,835 | 136,594 ± 108,144 | -80,348 (p=0.010) |
 | LinUCB | 3 | 679,968 ± 58,339 | 784,968 ± 58,339 | 715,032 ± 58,339 | 59.8 ± 9.7% | 0.391 ± 0.094 | 10,000 ± 0 | never | 266,993 ± 345,758 | — |
 | CTS | 3 | 698,811 ± 150,778 | 803,811 ± 150,778 | 696,189 ± 150,778 | 59.5 ± 27.3% | 0.383 ± 0.193 | 10,000 ± 0 | 413,895 | 394,485 ± 204,757 | +18,842 (p=0.607) |
-| NeuralBandit1 | 3 | 1,028,288 ± 326,478 | 1,133,288 ± 326,478 | 366,712 ± 326,478 | 3.4 ± 0.9% | 0.964 ± 0.014 | n/a | never | 242,610 | +348,320 (p=0.051) |
-| NeuralBandit1+clip10 | 3 | 522,021 ± 338,103 | 627,021 ± 338,103 | 872,979 ± 338,103 | 60.3 ± 26.9% | 0.394 ± 0.268 | 17,124 ± 15,096 | 333,974 | 52,058 ± 16,297 | -157,947 (p=0.159) |
-| NeuralBandit2 | 3 | 503,375 ± 108,194 | 608,375 ± 108,194 | 891,625 ± 108,194 | 62.2 ± 9.5% | 0.372 ± 0.094 | 210,432 ± 49,137 | 198,005 ± 313,729 | 171,764 ± 114,042 | -176,593 (p=0.043) |
-| NeuralBandit2+clip10 | 3 | 356,133 ± 22,014 | 461,133 ± 22,014 | 1,038,867 ± 22,014 | 72.0 ± 1.3% | 0.276 ± 0.002 | 15,878 ± 6,501 | 102,113 ± 109,628 | 76,498 ± 64,627 | -323,835 (p=0.001) |
-| NeuralBandit3 | 3 | 1,102,585 ± 327,434 | 1,207,585 ± 327,434 | 292,415 ± 327,434 | 5.0 ± 4.4% | 0.950 ± 0.046 | n/a | never | 126,858 ± 1,484,828 | +422,617 (p=0.042) |
-| NeuralBandit3+clip10 | 3 | 495,256 ± 319,113 | 600,256 ± 319,113 | 899,744 ± 319,113 | 48.3 ± 78.8% | 0.508 ± 0.807 | 119,042 ± 203,999 | 199,781 ± 138,779 | 56,062 ± 49,554 | -184,712 (p=0.148) |
+| NeuralBandit1 | 3 | 952,395 ± 221 | 1,057,395 ± 221 | 442,605 ± 221 | 3.6 ± 0.1% | 0.962 ± 0.002 | n/a | never | never | +272,426 (p=0.002) |
+| NeuralBandit1+clip10 | 3 | 533,852 ± 372,226 | 638,852 ± 372,226 | 861,148 ± 372,226 | 58.5 ± 30.8% | 0.403 ± 0.288 | 19,317 ± 13,069 | 220,920 | 80,308 ± 36,308 | -146,116 (p=0.208) |
+| NeuralBandit2 | 3 | 487,045 ± 93,209 | 592,045 ± 93,209 | 907,955 ± 93,209 | 64.0 ± 6.3% | 0.349 ± 0.029 | 119,357 ± 374,439 | 115,055 ± 81,485 | 129,873 ± 140,546 | -192,924 (p=0.031) |
+| NeuralBandit2+clip10 | 3 | 353,197 ± 29,152 | 458,197 ± 29,152 | 1,041,803 ± 29,152 | 71.8 ± 1.3% | 0.279 ± 0.023 | 16,891 ± 11,287 | 85,059 ± 83,869 | 78,339 ± 66,529 | -326,772 (p=0.003) |
+| NeuralBandit3 | 3 | 1,088,665 ± 288,258 | 1,193,665 ± 288,258 | 306,335 ± 288,258 | 5.0 ± 4.5% | 0.950 ± 0.043 | n/a | never | 10,000 | +408,697 (p=0.037) |
+| NeuralBandit3+clip10 | 3 | 755,497 ± 731,633 | 860,497 ± 731,633 | 639,503 ± 731,633 | 34.9 ± 72.7% | 0.650 ± 0.730 | 89,548 | 64,593 ± 693,670 | 95,335 | +75,529 (p=0.688) |
 
 ## Reproduction check (paper's Figure 1 claims)
 
 | ID | Claim | Result | Detail |
 |---|---|---|---|
-| S1 | NeuralBandit2 regret < LinUCB | **FAIL** | 423,892 vs 316,138 |
+| S1 | NeuralBandit2 regret < LinUCB | **FAIL** | 422,024 vs 316,138 |
 | S2 | NeuralBandit2 lowest regret | **FAIL** | lowest = LinUCB |
 | S3 | Banditron highest regret | **FAIL** | highest = NeuralBandit3 |
 | S4 | LinUCB ≈ CTS (±2 pts) | **PASS** | 72.0% vs 71.9% |
 | S5 | Banditron accuracy ≈ paper 57% | **PASS** | ours 57.6% |
 | S5 | LinUCB accuracy ≈ paper 72% | **PASS** | ours 72.0% |
 | S5 | CTS accuracy ≈ paper 73% | **PASS** | ours 71.9% |
-| S5 | NeuralBandit3 accuracy ≈ paper 73% | **FAIL** | ours 38.5% |
+| S5 | NeuralBandit3 accuracy ≈ paper 73% | **FAIL** | ours 40.4% |
 | S5 | NeuralBandit2 accuracy ≈ paper 76% | **FAIL** | ours 67.1% |
 | S6 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | S6 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
@@ -60,8 +60,8 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 | S6 | NeuralBandit2 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | S6 | NeuralBandit3 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N1 | Banditron < LinUCB, CTS after drift 1 | **PASS** | Banditron 467,464, LinUCB 643,609, CTS 662,048 |
-| N2 | NeuralBandit2 and NeuralBandit3 < Banditron | **FAIL** | NeuralBandit2 503,375, NeuralBandit3 1,102,585, Banditron 599,620 |
-| N3 | NeuralBandit3 < NeuralBandit2 | **FAIL** | 1,102,585 vs 503,375 |
+| N2 | NeuralBandit2 and NeuralBandit3 < Banditron | **FAIL** | NeuralBandit2 487,045, NeuralBandit3 1,088,665, Banditron 599,620 |
+| N3 | NeuralBandit3 < NeuralBandit2 | **FAIL** | 1,088,665 vs 487,045 |
 | N4 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N4 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N4 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
@@ -72,14 +72,14 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 
 | ID | Claim | Result | Detail |
 |---|---|---|---|
-| S1 | NeuralBandit2+clip10 regret < LinUCB | **PASS** | 286,400 vs 316,138 |
+| S1 | NeuralBandit2+clip10 regret < LinUCB | **PASS** | 285,428 vs 316,138 |
 | S2 | NeuralBandit2+clip10 lowest regret | **PASS** | lowest = NeuralBandit2+clip10 |
-| S3 | Banditron highest regret | **PASS** | highest = Banditron |
+| S3 | Banditron highest regret | **FAIL** | highest = NeuralBandit3+clip10 |
 | S4 | LinUCB ≈ CTS (±2 pts) | **PASS** | 72.0% vs 71.9% |
 | S5 | Banditron accuracy ≈ paper 57% | **PASS** | ours 57.6% |
 | S5 | LinUCB accuracy ≈ paper 72% | **PASS** | ours 72.0% |
 | S5 | CTS accuracy ≈ paper 73% | **PASS** | ours 71.9% |
-| S5 | NeuralBandit3+clip10 accuracy ≈ paper 73% | **PASS** | ours 73.9% |
+| S5 | NeuralBandit3+clip10 accuracy ≈ paper 73% | **FAIL** | ours 46.4% |
 | S5 | NeuralBandit2+clip10 accuracy ≈ paper 76% | **PASS** | ours 76.7% |
 | S6 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | S6 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
@@ -87,8 +87,8 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 | S6 | NeuralBandit2+clip10 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | S6 | NeuralBandit3+clip10 regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N1 | Banditron < LinUCB, CTS after drift 1 | **PASS** | Banditron 467,464, LinUCB 643,609, CTS 662,048 |
-| N2 | NeuralBandit2+clip10 and NeuralBandit3+clip10 < Banditron | **PASS** | NeuralBandit2+clip10 356,133, NeuralBandit3+clip10 495,256, Banditron 599,620 |
-| N3 | NeuralBandit3+clip10 < NeuralBandit2+clip10 | **FAIL** | 495,256 vs 356,133 |
+| N2 | NeuralBandit2+clip10 and NeuralBandit3+clip10 < Banditron | **FAIL** | NeuralBandit2+clip10 353,197, NeuralBandit3+clip10 755,497, Banditron 599,620 |
+| N3 | NeuralBandit3+clip10 < NeuralBandit2+clip10 | **FAIL** | 755,497 vs 353,197 |
 | N4 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N4 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | N4 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
@@ -141,14 +141,14 @@ Values are mean ± 95% confidence interval over runs. Last column: paired t-test
 
 | ID | Claim | Result | Detail |
 |---|---|---|---|
-| S1 | NeuralBandit2+eq1 regret < LinUCB | **FAIL** | 320,375 vs 316,138 |
+| S1 | NeuralBandit2+eq1 regret < LinUCB | **FAIL** | 321,039 vs 316,138 |
 | S2 | NeuralBandit2+eq1 lowest regret | **FAIL** | lowest = LinUCB |
 | S3 | Banditron highest regret | **PASS** | highest = Banditron |
 | S4 | LinUCB ≈ CTS (±2 pts) | **PASS** | 72.0% vs 71.9% |
 | S5 | Banditron accuracy ≈ paper 57% | **PASS** | ours 57.6% |
 | S5 | LinUCB accuracy ≈ paper 72% | **PASS** | ours 72.0% |
 | S5 | CTS accuracy ≈ paper 73% | **PASS** | ours 71.9% |
-| S5 | NeuralBandit2+eq1 accuracy ≈ paper 76% | **PASS** | ours 73.7% |
+| S5 | NeuralBandit2+eq1 accuracy ≈ paper 76% | **FAIL** | ours 72.5% |
 | S6 | Banditron regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | S6 | LinUCB regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |
 | S6 | CTS regret ≈ Figure 1 | **SKIP** | needs 2,500,000-round runs |

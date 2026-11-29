@@ -1,77 +1,75 @@
 """
-evaluation/report.py -- Turns saved runs into figures, PASS/FAIL checks and REPORT.md.
-
+evaluation/report.py -  Turns saved runs into figures, PASS/FAIL checks and REPORT.md.
+ 
 A results folder looks like this (one per part of the project):
     results/<part>/raw/<setting>__<method>.npz   rewards of every run (from main.py run)
     results/<part>/cost.csv                       cost benchmark       (from main.py cost)
     results/<part>/figures/*.png                  written here         (by main.py report)
     results/<part>/REPORT.md                      written here         (by main.py report)
-
-PART 1 -- FIGURES
-
+ 
+PART 1 - FIGURES
+ 
   cumulative_regret.png      the paper's Figure 1: running total of
-                             (0.93 - reward), mean over runs, band = ±1 std
+                             (0.93 - reward), mean over runs, band =+-1 std
   instantaneous_regret.png   regret per round (= 1 - accuracy), smoothed over
-                             a 10,000-round window: shows learning speed and
+                             a 10K round window: shows learning speed and
                              the jump + recovery at every drift
   drift_zoom.png             (non-stationary only) instantaneous regret in a
                              window around each drift, to compare adaptation
-
+ 
 Each method keeps the same colour in every figure.
-
-PART 2 -- REPRODUCTION CHECK: "did we reproduce the paper?" as PASS/FAIL
-
-The professor's criterion: compare CUMULATIVE REGRET as in Figure 1, and the
+ 
+PART 2 - REPRODUCTION CHECK: did we reproduce the paper as PASS/FAIL
+ 
+Compare CUMULATIVE REGRET as in Figure 1, and the
 neural method has to do better than LinUCB.  This file turns each claim the
-paper makes about Figure 1 (Section 5) into a test that can pass or fail:
-
+paper makes about Figure 1 into a test that can pass or fail:
+ 
 Stationary data
-  S1  NeuralBandit2 has lower cumulative regret than LinUCB   (professor's test)
+  S1  NeuralBandit2 has lower cumulative regret than LinUCB   
   S2  NeuralBandit2 has the lowest cumulative regret of all methods
   S3  Banditron has the highest cumulative regret
   S4  LinUCB and CTS perform alike (last-100k accuracy within 2 points)
   S5  each method's last-100k accuracy is within 3 points of the paper's
       (Banditron 57%, LinUCB 72%, CTS 73%, NeuralBandit3 73%, NeuralBandit2 76%)
-
+ 
   S6  each method's final cumulative regret is within 15% of Figure 1
       (values read off the plot; only checked for 2.5M-round runs)
-
+ 
 Non-stationary data (classes rotate every 500,000 rounds)
   N1  after the first drift, Banditron accumulates less regret than LinUCB and CTS
   N2  NeuralBandit2 and NeuralBandit3 both have lower total regret than Banditron
   N3  NeuralBandit3 is more robust than NeuralBandit2 (lower total regret)
   N4  as S6, for the non-stationary panel of Figure 1
-
+ 
 S2 and S3 compare the methods that appear in Figure 1 (Banditron, LinUCB,
 CTS, NeuralBandit2, NeuralBandit3); NeuralBandit1 and Random are not ranked.
-
-`variant` lets you run the same checks with, e.g., the capped versions
-("+clip10" means NeuralBandit2+clip10 stands in for NeuralBandit2).
+ 
+variant lets you run the same checks with, eg, the capped versions
+(+clip10 means NeuralBandit2+clip10 stands in for NeuralBandit2).
 A claim whose methods were not run is reported as SKIP.
-
-PART 3 -- THE REPORT: build_report() writes the tables (every metric on the
-professor's list, with paired t-tests against a baseline), the checks and
+ 
+PART 3 - THE REPORT: build_report() writes the tables (every metric)
+, with paired t-tests against a baseline), the checks and
 the cost table into REPORT.md.
 """
-
+ 
 import csv
 import glob
 import os
-
+ 
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mticker
-
+ 
 from evaluation import metrics as M
 from evaluation.metrics import (cumulative_regret, moving_avg, PAPER_REFERENCE, final_accuracy,
                                 regret_between, mean_ci, paired_test, fmt)
-
-
-# ============================================================================
-# PART 1 -- figures
-# ============================================================================
+ 
+ 
+# PART 1 - figures
 
 COLORS = {
     "Random": "#9a9890",
@@ -84,8 +82,8 @@ COLORS = {
     "Abl-WithIW": "#6250d6", "Abl-Dropout0.2": "#b4b2a7",
 }
 EXTRA = ["#4a4a48", "#0d366b", "#b4b2a7"]   # your new methods get these
-
-
+ 
+ 
 def color_map(labels):
     cmap, i = {}, 0
     for n in labels:
@@ -95,8 +93,8 @@ def color_map(labels):
             cmap[n] = EXTRA[i % len(EXTRA)]
             i += 1
     return cmap
-
-
+ 
+ 
 def _style(ax):
     ax.grid(True, color="#e6e5e0", linewidth=0.8)
     ax.set_axisbelow(True)
@@ -106,14 +104,14 @@ def _style(ax):
         ax.spines[s].set_color("#b4b2a7")
     ax.tick_params(colors="#55544f")
     ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda v, _: f"{v/1e3:,.0f}k"))
-
-
+ 
+ 
 def _drifts(ax, drift, T):
     if drift:
         for d in range(drift, T, drift):
             ax.axvline(d, color="#8a8980", ls="--", lw=1)
-
-
+ 
+ 
 def plot_cumulative_regret(data, title, path):
     cmap = color_map(data)
     fig, ax = plt.subplots(figsize=(8.5, 5))
@@ -136,8 +134,8 @@ def plot_cumulative_regret(data, title, path):
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
-
-
+ 
+ 
 def plot_instantaneous_regret(data, title, path, window=10_000):
     cmap = color_map(data)
     fig, ax = plt.subplots(figsize=(8.5, 5))
@@ -158,8 +156,8 @@ def plot_instantaneous_regret(data, title, path, window=10_000):
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
-
-
+ 
+ 
 def plot_drift_zoom(data, title, path, before=50_000, after=300_000, window=5_000):
     cmap = color_map(data)
     drift = next(iter(data.values()))[1]
@@ -184,17 +182,15 @@ def plot_drift_zoom(data, title, path, before=50_000, after=300_000, window=5_00
     fig.legend(handles, labels, loc="lower center", ncol=5, frameon=False, fontsize=9)
     fig.savefig(path, dpi=150)
     plt.close(fig)
+ 
 
-
-# ============================================================================
-# PART 2 -- reproduction check
-# ============================================================================
-
+# PART 2 - reproduction check
+ 
 PAPER_ACC = {"Banditron": 0.57, "LinUCB": 0.72, "CTS": 0.73,
              "NeuralBandit3": 0.73, "NeuralBandit2": 0.76}
-
+ 
 # Cumulative regret at the end of Figure 1 (2.5M rounds), read off the plot by
-# eye -- approximate, hence the generous +/-15% tolerance in checks S6 / N4.
+# eye - approximate, hence the generous +/-15% tolerance in checks S6 / N4.
 FIGURE1_T = 2_500_000
 FIGURE1_REGRET = {
     "stationary":    {"Random": 2_000_000, "Banditron": 945_000, "LinUCB": 545_000,
@@ -203,23 +199,28 @@ FIGURE1_REGRET = {
                       "CTS": 1_570_000, "NeuralBandit2": 765_000, "NeuralBandit3": 665_000},
 }
 FIG_TOL = 0.15
-
-
+ 
+ 
 def _final_regret(R):
     return cumulative_regret(R)[:, -1].mean()
-
-
-def check(stationary, nonstationary, variant=""):
-    """stationary / nonstationary: dict label -> (R, drift_every)."""
-    nb2, nb3 = "NeuralBandit2" + variant, "NeuralBandit3" + variant
+ 
+ 
+def check(stationary, nonstationary, variant="", nb3_variant=None):
+    """stationary / nonstationary: dict label -> (R, drift_every).
+    variant      tag for NeuralBandit2 (and NeuralBandit3 unless nb3_variant is given)
+    nb3_variant  a separate tag for NeuralBandit3, e.g. +clip10+full checked
+                 alongside NeuralBandit2 +clip10."""
+    v3 = variant if nb3_variant is None else nb3_variant
+    nb2, nb3 = "NeuralBandit2" + variant, "NeuralBandit3" + v3
+    tags = {"NeuralBandit2": variant, "NeuralBandit3": v3}
     rows = []
-
+ 
     def add(cid, text, ok, detail):
         rows.append((cid, text, "SKIP" if ok is None else ("PASS" if ok else "FAIL"), detail))
-
+ 
     S = {k: v[0] for k, v in (stationary or {}).items()}
     N = {k: v[0] for k, v in (nonstationary or {}).items()}
-
+ 
     if S:
         # the methods ranked in the paper's Figure 1, neural ones in THIS variant
         pool = ["Banditron", "LinUCB", "CTS", nb2, nb3]
@@ -239,14 +240,14 @@ def check(stationary, nonstationary, variant=""):
             a, b = final_accuracy(S["LinUCB"]).mean(), final_accuracy(S["CTS"]).mean()
             add("S4", "LinUCB ≈ CTS (±2 pts)", abs(a - b) <= 0.02, f"{a:.1%} vs {b:.1%}")
         for name, paper in PAPER_ACC.items():
-            label = name if name in ("Banditron", "LinUCB", "CTS") else name + variant
+            label = name + tags[name] if name in tags else name
             if label in S:
                 acc = final_accuracy(S[label]).mean()
                 add("S5", f"{label} accuracy ≈ paper {paper:.0%}", abs(acc - paper) <= 0.03,
                     f"ours {acc:.1%}")
-
-        _figure_check(rows, add, "S6", S, "stationary", variant)
-
+ 
+        _figure_check(rows, add, "S6", S, "stationary", tags)
+ 
     if N:
         drift = next(iter(nonstationary.values()))[1]
         if all(k in N for k in ("Banditron", "LinUCB", "CTS")):
@@ -263,13 +264,13 @@ def check(stationary, nonstationary, variant=""):
         elif nb2 in N and "Banditron" in N:
             r2, rb = _final_regret(N[nb2]), _final_regret(N["Banditron"])
             add("N2", f"{nb2} < Banditron", r2 < rb, f"{r2:,.0f} vs {rb:,.0f}")
-        _figure_check(rows, add, "N4", N, "nonstationary", variant)
+        _figure_check(rows, add, "N4", N, "nonstationary", tags)
     return rows
-
-
-def _figure_check(rows, add, cid, D, panel, variant):
+ 
+ 
+def _figure_check(rows, add, cid, D, panel, tags):
     for name, target in FIGURE1_REGRET[panel].items():
-        label = name + variant if name.startswith("NeuralBandit") else name
+        label = name + tags[name] if name in tags else name
         if label not in D:
             continue
         R = D[label]
@@ -279,23 +280,21 @@ def _figure_check(rows, add, cid, D, panel, variant):
         ours = _final_regret(R)
         add(cid, f"{label} regret ≈ Figure 1 (~{target/1e3:,.0f}k)",
             abs(ours - target) <= FIG_TOL * target, f"ours {ours/1e3:,.0f}k")
-
-
+ 
+ 
 def to_markdown(rows):
     lines = ["| ID | Claim | Result | Detail |", "|---|---|---|---|"]
     lines += [f"| {a} | {b} | **{c}** | {d} |" for a, b, c, d in rows]
     return "\n".join(lines)
-
-
-# ============================================================================
-# PART 3 -- the report
-# ============================================================================
-
+ 
+ 
+# PART 3 - the report
+ 
 ORDER = ["Random", "Banditron", "LinUCB", "CTS", "NeuralBandit1", "NeuralBandit2", "NeuralBandit3"]
-
-
+ 
+ 
 def load(results_dirs, setting):
-    """Merge results from one or more folders (the first folder wins on a name clash)."""
+    """Merge results from one or more folders."""
     if isinstance(results_dirs, str):
         results_dirs = [results_dirs]
     data = {}
@@ -308,8 +307,8 @@ def load(results_dirs, setting):
         data[label] = (d["rewards"].astype(np.float32), int(d["drift_every"]))
     key = lambda n: (ORDER.index(n.split("+")[0]) if n.split("+")[0] in ORDER else 99, n)
     return {k: data[k] for k in sorted(data, key=key)}
-
-
+ 
+ 
 def summary_table(data, target, baseline):
     head = ["Method", "Runs", "Cum. regret (vs 93%)", "Cum. regret (vs oracle)", "Cum. reward",
             "Accuracy, last 100k", "Inst. regret, last 10k", f"Rounds to {target:.0%} acc."]
@@ -340,8 +339,8 @@ def summary_table(data, target, baseline):
             row.append("—")
         lines.append("| " + " | ".join(row) + " |")
     return "\n".join(lines)
-
-
+ 
+ 
 def cost_table(paths):
     rows, seen = [], set()
     for path in ([paths] if isinstance(paths, str) else paths):
@@ -363,14 +362,14 @@ def cost_table(paths):
         lines.append("| " + " | ".join(
             f.format(r[k]) if k == "algorithm" else f.format(float(r[k])) for k, _, f in cols) + " |")
     return "\n".join(lines)
-
-
+ 
+ 
 def build_report(results, title="NeuralBandit++ — results report", baseline="LinUCB",
                  plot=None, checks=True, prefix="", target=0.65):
     """Make figures + REPORT.md inside results[0].
-
-    results  one or more results folders, e.g. ["results/improvement",
-             "results/reproduction"]: their raw/ runs are merged so new methods
+ 
+    results  one or more results folders, e.g. [results/improvement,
+             results/reproduction]: their raw/ runs are merged so new methods
              can be compared with the reproduction's runs without copying them.
     plot     methods to draw (default: main methods + their +clip10 versions)
     checks   add the PASS/FAIL reproduction tables
@@ -411,6 +410,14 @@ def build_report(results, title="NeuralBandit++ — results report", baseline="L
         for v in variants:
             report += [f"### Same checks with the `{v}` variant standing in for NeuralBandit2/3", "",
                        to_markdown(check(loaded.get("stationary"), loaded.get("nonstationary"), v)), ""]
+        # NeuralBandit3-only variants (eg "+clip10+full"): pair each with the
+        # NeuralBandit2 variant its tag starts with (e.g. "+clip10"), else plain NB2
+        nb3_only = sorted({"+" + k.split("+", 1)[1] for d in loaded.values() for k in d
+                           if k.startswith("NeuralBandit3+")} - set(variants))
+        for v3 in nb3_only:
+            v2 = max([v for v in variants if v3.startswith(v + "+")], key=len, default="")
+            report += [f"### Same checks with NeuralBandit2`{v2}` and NeuralBandit3`{v3}`", "",
+                       to_markdown(check(loaded.get("stationary"), loaded.get("nonstationary"), v2, v3)), ""]
     report += ["## Cost: inference, training, latency, memory", "",
                cost_table([os.path.join(d, "cost.csv") for d in results]), ""]
     path = os.path.join(out_dir, "REPORT.md")

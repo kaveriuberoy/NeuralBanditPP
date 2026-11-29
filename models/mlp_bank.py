@@ -1,18 +1,17 @@
 """
-models/mlp_bank.py -- Many small multi-layer perceptrons (MLPs), computed at once.
+models/mlp_bank.py - Many small multi-layer perceptrons (MLPs), computed at once.
 
-WHAT ONE NETWORK IS
--------------------
+What one network is:
 Each action k has its own network:   94 inputs -> C hidden units -> 1 output.
 Every unit uses the sigmoid  s(z) = 1 / (1 + e^-z),  so the output lies in
-(0, 1) and is read as "estimated chance that action k is right here".
+(0, 1) and is read as estimated chance that action k is right here.
+
 Training = one step of back-propagation on the squared error 0.5*(out - y)^2,
 exactly as in the paper.  Weights start uniform in (-0.5, 0.5).
 
-WHY A "BANK"
-------------
+Why a 'bank': 
 NeuralBandit2/3 keep M = 15 models (hidden sizes 1,5,25,50,100 x learning
-steps 0.01,0.1,1), i.e. 15 x 7 = 105 networks.  Looping over 105 networks in
+steps 0.01,0.1,1), ie 15 x 7 = 105 networks.  Looping over 105 networks in
 Python each round is slow, so all of them live in a few stacked arrays and
 one numpy operation updates them all:
 
@@ -22,19 +21,17 @@ one numpy operation updates them all:
     b2 : (K, M)         output biases
 
 A 5-unit model is stored as a 100-unit model whose 95 extra units have output
-weight 0 and are never allowed to learn (`mask`), so it behaves exactly like a
+weight 0 and are never allowed to learn (mask), so it behaves exactly like a
 5-unit network.  Following the paper (N = dim(X)*C + C connections), the
-networks have NO bias terms by default; `use_bias=True` adds them.
+networks have NO bias terms by default; use_bias=True adds them.
 
-SPARSE INPUTS
--------------
+Sparse Inputs:
 Contexts are binary with exactly 12 ones out of 94, passed as the list of
-those 12 positions (`x_idx`).  "W1 times x" is then just the sum of 12 rows
-of W1, and only those 12 rows receive a gradient.  Same maths, ~8x faster.
+those 12 positions (x_idx).  W1 times x is then just the sum of 12 rows
+of W1, and only those 12 rows receive a gradient.  Same, but faster.
 
-THE IMPORTANCE WEIGHT AND THE OPTIONAL CAP
-------------------------------------------
-`update(..., iw)` multiplies the gradient by iw = 1/P(action was played)
+The importance weight and the optional cap: 
+update(..., iw) multiplies the gradient by iw = 1/P(action was played)
 (paper eq. 1).  With gamma = 0.005 and 7 actions iw can reach ~1,400; a single
 such step pushes a sigmoid to exactly 0 or 1, where its gradient o*(1-o) is
 0, and that network never learns again.  `clip_iw` caps iw (None = paper).
@@ -60,7 +57,7 @@ class NetworkBank:
         self.W1 = u(self.K, self.M, self.D, C)
         self.W2 = u(self.K, self.M, C) * self.mask
         # The paper counts N = dim(X)*C + C connections per network: no biases.
-        # use_bias=True adds them (as most modern code, incl. the authors' 2021 repo, does).
+        # use_bias=True adds them.
         self.use_bias = use_bias
         self.b1 = u(self.K, self.M, C) if use_bias else np.zeros((self.K, self.M, C))
         self.b2 = u(self.K, self.M) if use_bias else np.zeros((self.K, self.M))
@@ -82,15 +79,15 @@ class NetworkBank:
 
     def update(self, x_idx, k, y, iw, models=None):
         """One back-prop step on action k's network in all M models.
-        `models` (optional boolean array of length M) restricts the step to
+        models (optional boolean array of length M) restricts the step to
         some models only. Call right after forward() on the same context."""
         if self.clip_iw is not None:
             iw = min(iw, self.clip_iw)
         h, o = self._H[k], self._O[k]
-        d_out = (o - y) * o * (1 - o)                          # output error x sigmoid slope
+        d_out = (o - y) * o * (1 - o) # output error x sigmoid slope
         if models is not None:
-            d_out = d_out * models                             # zero error = no step for other models
-        d_hid = d_out[:, None] * self.W2[k] * h * (1 - h)      # error sent back to hidden units
+            d_out = d_out * models # zero error = no step for other models
+        d_hid = d_out[:, None] * self.W2[k] * h * (1 - h) # error sent back to hidden units
         step = (self.lr * iw)[:, None]
         self.W2[k] -= step * d_out[:, None] * h * self.mask
         if self.use_bias:

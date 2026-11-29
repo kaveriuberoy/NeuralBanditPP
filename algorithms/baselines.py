@@ -1,31 +1,24 @@
 """
-algorithms/baselines.py -- The four comparison methods of the paper's Figure 1.
+algorithms/baselines.py - implementing the four comparison methods of the paper's Figure 1.
 
-Random
-    Plays a uniformly random action every round: the dotted line in Figure 1,
-    the worst sensible policy (accuracy about 1/7 = 14%).
+Random: Plays a uniformly random action every round: the dotted line in Figure 1, 
+the worst sensible policy.
 
-The three LINEAR baselines below all score an action as a weighted SUM of the 94 binary features, so
-they cannot represent interactions such as "high elevation AND soil type 29"
--- the limitation NeuralBandit removes.  The paper does not report their
-hyper-parameters; the defaults here are our choices (state them in a report).
+The three linear baselines below all score an action as a weighted sum of the 94 binary features, so
+they cannot represent interactions, the limitation NeuralBandit removes.  
+The paper does not report their hyper-parameters; so I chose them myself. 
 
-Banditron (Kakade et al. 2008)
-    Perceptron + epsilon-greedy. Guess = highest score. After playing `a`:
+Banditron (Kakade et al. 2008): Perceptron + epsilon-greedy. Guess = highest score. 
+After playing action a:
         W[a]     += x / P(a)   if rewarded
         W[guess] -= x          always
-    which on average equals the full-information perceptron update.
+which on average equals the full info perceptron update.
 
-LinUCB, disjoint (Li et al. 2010)
-    Per action, ridge regression A_k = I + sum x x^T,  b_k = sum r x.
-    Score = theta_k.x + alpha * sqrt(x^T A_k^-1 x)   (estimate + uncertainty bonus).
-    A_k^-1 is updated with Sherman-Morrison (no 94x94 inversion per round).
+LinUCB (Li et al. 2010): 
+    Per action, ridge regression.
 
-CTS -- Contextual Thompson Sampling (Agrawal & Goyal 2013)
-    Same statistics as LinUCB; instead of a bonus, sample a plausible score
-    x.mu ~ Normal(x.theta_k, v^2 x^T A_k^-1 x) and play the best sample.
-    Sampling the scalar score directly is exact and avoids a Cholesky
-    factorisation of a 94x94 matrix each round.
+CTS Contextual Thompson Sampling (Agrawal & Goyal 2013):
+    Same statistics as LinUCB; instead of a bonus, sample a plausible score and play the best sample.
 """
 
 import numpy as np
@@ -57,7 +50,7 @@ class Banditron:
 
     def select(self, x_idx):
         s = self.W[:, x_idx].sum(axis=1)
-        self.greedy = int(self.rng.choice(np.flatnonzero(s == s.max())))   # random tie-break
+        self.greedy = int(self.rng.choice(np.flatnonzero(s == s.max())))   # random tie break
         if self.rng.random() < self.gamma:
             return int(self.rng.integers(self.K))
         return self.greedy
