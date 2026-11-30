@@ -321,7 +321,7 @@ dropout.
    freeze after a drift; cross-entropy costs some stationary regret but never
    freezes.
 
-### HSummary for the write-up
+### Summary for the write-up
 
 The research question was whether MC-dropout uncertainty makes exploration
 better. The answer, on this benchmark, is no: a single network trained
