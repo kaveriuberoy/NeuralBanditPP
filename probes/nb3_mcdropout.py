@@ -3,7 +3,7 @@ probes/nb3_mcdropout.py - MC dropout ADDED TO the fixed NeuralBandit3.
 
 Used only by the short probe in the paper's Discussion ("adding dropout inside
 the repaired committee did not help"). It is kept here, not in algorithms/,
-because it is not one of the reported methods.
+because it is not one of the reported methods, but was used for prelim checks.
 
 Identical to NeuralBandit3 with the fix (15 models, one EXP3 per action that
 scores all 15 models of the played action, importance weight capped at 10),
@@ -25,12 +25,11 @@ from exploration.paper import EXP3, egreedy_draw, egreedy_prob
 
 class DropoutNetworkBank(NetworkBank):
     """The paper's bank of networks with dropout on the hidden layer.
-
     forward() returns two predictions per action and model:
         mean     no dropout -> used to judge the models
         sample   one random dropout pass -> used to choose the action
-    update() trains through the same mask (ordinary dropout training), or,
-    with train_mask=False, through no mask (dropout only for choosing).
+    update() trains through the same mask (ordinary dropout training) or
+    with train_mask=False through no mask (dropout only for choosing).
     """
 
     def __init__(self, n_actions, n_features, hidden_sizes, lrs, rng,
@@ -39,14 +38,14 @@ class DropoutNetworkBank(NetworkBank):
         self.p, self.train_mask, self._rng = p_drop, train_mask, rng
 
     def forward(self, x_idx):
-        H = sigmoid(self.W1[:, :, x_idx, :].sum(axis=2) + self.b1)      # (K, M, C)
+        H = sigmoid(self.W1[:, :, x_idx, :].sum(axis=2) + self.b1) # (K, M, C)
         keep = 1.0 - self.p
-        mask = (self._rng.random(H.shape) < keep) / keep                 # one pass
-        mean = sigmoid((H * self.W2).sum(axis=2) + self.b2)             # (K, M)
-        sample = sigmoid((H * mask * self.W2).sum(axis=2) + self.b2)    # (K, M)
+        mask = (self._rng.random(H.shape) < keep) / keep # one pass
+        mean = sigmoid((H * self.W2).sum(axis=2) + self.b2) # (K, M)
+        sample = sigmoid((H * mask * self.W2).sum(axis=2) + self.b2) # (K, M)
         if self.train_mask:
             self._O = sample
-        else:                                   # dropout only for choosing
+        else: # dropout only for choosing
             mask = np.ones_like(H)
             self._O = mean
         self._H, self._mask, self._mean = H, mask, mean
@@ -80,7 +79,7 @@ class NeuralBandit3MCD(NeuralBandit3):
     def select(self, x_idx):
         mean, sample = self.bank.forward(x_idx)
         self.mk = np.array([e.draw() for e in self.exp3s])
-        self.greedy = int(sample[np.arange(self.K), self.mk].argmax())   # Thompson
+        self.greedy = int(sample[np.arange(self.K), self.mk].argmax()) # Thompson
         return egreedy_draw(self.greedy, self.K, self.gamma, self.rng)
 
     def update(self, x_idx, arm, reward):

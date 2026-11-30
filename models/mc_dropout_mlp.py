@@ -22,7 +22,7 @@ WHAT DROPOUT ADDS
 THE LOSS
     loss="mse"  (default)  the paper's squared error 0.5*(out - y)^2.  Its
                            gradient contains out*(1-out), which is 0 when the
-                           output saturates at 0 or 1 -- the freezing found in
+                           output saturates at 0 or 1 - the freezing found in
                            the reproduction of the original methods. 
     loss="bce"             binary cross-entropy.  With a sigmoid output its
                            gradient is simply (out - y): it never vanishes,
@@ -59,7 +59,6 @@ class MCDropoutMLP:
 
     def predict(self, x_idx):
         """S dropout passes for every action at once.
-
         Returns
           mean   (K,)   average prediction per action
           std    (K,)   spread of the S predictions per action (uncertainty)

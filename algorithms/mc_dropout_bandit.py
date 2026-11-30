@@ -88,7 +88,7 @@ class MCDropoutBandit:
 
 
 # ------------------------------------------------------------------------------
-# VARIANTS -- every version of the method, by name.  main.py looks names up
+# VARIANTS - every version of the method, by name.  main.py looks names up
 # here, so to try a new idea add one entry and run  python main.py run --algos <name>
 #
 # The main method and its ABLATIONS (each changes ONE thing, so a difference in

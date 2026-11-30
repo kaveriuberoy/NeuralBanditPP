@@ -2,7 +2,7 @@
 
 This is step 5 of the project workflow. The improvement's code lives in its own
 files, marked (I) in the README's file tree. The reproduction's files were not
-changed to add it, and the reproduction is frozen as the git tag
+changed to add it. 
 `reproduction-v1`.
 
 **Summary of the outcome.** The proposed extension, MC-dropout Thompson
@@ -24,7 +24,7 @@ From the reproduction (README, section 5):
   about **1,400**. One such step pushes a sigmoid output to exactly 0 or 1,
   where the squared-error gradient is zero, so the network **freezes**.
 - As a result, the published NeuralBandit2 loses to LinUCB on stationary data
-  (612k vs 527k regret, 10 runs), and NeuralBandit3 collapses to near-random.
+  (612k vs 527k regret, 10 runs), and NeuralBandit3 collapses.
 
 ## 2. The method in plain terms
 
@@ -47,7 +47,7 @@ From the reproduction (README, section 5):
 
 Before the full experiments, short probes were run on the real data: 450k
 rounds, drifts every 150k, one seed. These are design evidence; the full
-experiments in section 6 are the results Accuracy is per 30k-round block.
+experiments in section 6 are the results. Accuracy is per 30k-round block.
 
 | Design | Calm-period acc. | First 30k after a drift | Next 30k | Verdict |
 |---|---|---|---|---|
@@ -116,9 +116,9 @@ the tuning seeds before any further full runs (drift every 200k, 600k rounds):
 | 12 | 155k | 136k |
 | 13 | 185k (collapsed) | 133k |
 
-Cross-entropy never collapsed. Result: **MCDropoutTS-Tuned-BCE**. Note for the
-write-up: the switch to cross-entropy was prompted by a collapse seen on
-reporting seeds 0-2; seeds 3-9 of the final 10-run comparison are fresh.
+Cross-entropy never collapsed. Result: **MCDropoutTS-Tuned-BCE**. The switch to cross-entropy 
+was prompted by a collapse seen on reporting seeds 0-2; seeds 3-9 of the final 10-run 
+comparison are fresh.
 
 ## 4. Experiments
 
@@ -321,16 +321,16 @@ dropout.
    freeze after a drift; cross-entropy costs some stationary regret but never
    freezes.
 
-### Honest summary for the write-up
+### HSummary for the write-up
 
 The research question was whether MC-dropout uncertainty makes exploration
 better. The answer, on this benchmark, is no: a single network trained
 stably beats the committee under drift at a fraction of the cost, and the
-MC-dropout part of the method can be removed with a small gain. Report the
-tuned MC-dropout method as the proposed method, the ablations as the main
-finding, and the plain network as the recommended simplification. State that
-tuning used seeds 10-13, and that the switch to cross-entropy followed a
+MC-dropout part of the method can be removed with a small gain. The
+tuned MC-dropout method is the proposed method, the ablations are the main
+finding, and the plain network is the recommended simplification. 
+Tuning used seeds 10-13, and that the switch to cross-entropy followed a
 collapse observed on seeds 0-2. Future work: drift that changes the contexts
 (where input-based uncertainty should matter), settings where exploration is
 a larger share of regret (more actions, sparser rewards), and better
-uncertainty estimates than dropout (ensembles, Bayesian last layers).
+uncertainty estimates than dropout.

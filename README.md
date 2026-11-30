@@ -1,9 +1,8 @@
 # NeuralBandit++ — reproducing and extending "A Neural Networks Committee for the Contextual Bandit Problem"
 
-Allesiardo, Féraud & Bouneffouf (2014), arXiv:1409.8191.
+Allesiardo, Féraud & Bouneffouf (2014). 
 
-This repository follows the course's suggested NeuralBandit++ layout. It has
-two parts, kept in separate files:
+This repository has two parts, kept in separate files:
 
 - **the reproduction**: a plain-numpy reproduction of **NeuralBandit1, 2 and 3**
   and the paper's baselines (**Random, Banditron, LinUCB, CTS**), described
@@ -11,8 +10,7 @@ two parts, kept in separate files:
 - **the improvement**: MC-dropout Thompson sampling, described in
   [IMPROVEMENT.md](IMPROVEMENT.md).
 
-A shared evaluation suite measures every metric on the course's "what counts
-as improvement" list.
+A shared evaluation suite measures every metric on the project descriptions list.
 
 ```
 NeuralBanditPP/
@@ -47,11 +45,6 @@ NeuralBanditPP/
                                the capped/fixed NeuralBandits and the tuned
                                MC-dropout methods (REPORT.md, REPORT_vs_NB3fix.md)
 ```
-
-Git keeps the reproduction frozen as the tag `reproduction-v1`. `git log`
-shows the reproduction, the improvement and the later reorganisation of
-files as separate commits.
-
 ---
 
 ## 1. Quick start
@@ -82,7 +75,7 @@ python main.py run --runs 10 --out results/capped --algos NeuralBandit2
 python main.py run --runs 10 --out results/capped --algos NeuralBandit2 --clip_iw 10 --tag clip10
 python main.py run --runs 10 --out results/capped --algos NeuralBandit3 --clip_iw 10 --nb3_exp3_reward full --tag clip10+full
 python main.py run --runs 10 --out results/capped --algos MCDropoutTS-Tuned MCDropoutTS-Tuned-BCE
-#   ...each line repeated with --nonstationary
+# each line repeated with --nonstationary
 python main.py cost --out results/capped --algos MCDropoutTS-Tuned MCDropoutTS-Tuned-BCE
 python main.py cost --out results/capped --algos NeuralBandit3 --clip_iw 10 --nb3_exp3_reward full --tag clip10+full
 python main.py report --results results/capped results/reproduction \
@@ -99,11 +92,11 @@ or the shortcuts `PAPER` (Figure 1's six methods, the default) and
 
 ## 1b. What "faithful to the paper" means here
 
-**Rule:** we only implement what the original paper specifies. Where the paper is
-ambiguous, we use the authors' later material to decide. We never use that
+**Rule:** I only implement what the original paper specifies. Where the paper is
+ambiguous, I use the authors' later material to decide, but I did not use that
 material to override something the paper states.
 
-| Setting | Paper says | Our implementation |
+| Setting | Paper says | My implementation |
 |---|---|---|
 | Data | 94 binary variables (5 equal-frequency bins per continuous column), shuffled, played in a loop, random start per run | same |
 | Rounds | Figure 1 x-axis ends at 2.5M | 2,500,000 |
@@ -116,19 +109,20 @@ material to override something the paper states.
 | Runs | 10 | 10 in the final comparison (`results/capped/`); 3 in the first pass (`results/reproduction/`) |
 | Methods | Random, Banditron, LinUCB, CTS, NB2, NB3 | same |
 
-**Ambiguities, and how we settled them.** The sources are the follow-up
+**Ambiguities, and how I settled them.** The sources are the follow-up
 paper (Féraud, Allesiardo et al., *Random Forest for the Contextual Bandit
 Problem*, AISTATS 2016) and the first author's 2021 re-implementation
-(github.com/TheAmazingElys/NeuralBandit, on PyPI as `neuralbandit`).
+(github.com/TheAmazingElys/NeuralBandit, on PyPI as `neuralbandit`), only used for 
+clarifying ambiguities. 
 
 - **Which network does eq. (1) train?** The indicator is printed as 1[k̂ = k]
   (the best guess). But Theorem 1's proof averages over the *played* action
   with weights P_t(k), and the author's code trains the played action's
   network. So we train the played action, and treat 1[k̂ = k] as a typo.
 - **Regret reference and binning.** The author's code uses 0.93 as "the
-  optimal policy" and equal-frequency `qcut` with 5 bins, exactly as we do.
+  optimal policy" and equal-frequency `qcut` with 5 bins, exactly as I do.
 
-**Deliberately not adopted.** These come from the 2021 code but contradict or
+**Deliberately not adopted.** These come from the 2021 code but does not contradict or
 go beyond the 2014 paper:
 
 - no importance weight (the paper has 1/P_t(k)),
@@ -139,12 +133,12 @@ go beyond the 2014 paper:
 **Diagnostics.** `results/diagnostics/` holds the earlier 1.5M-round
 experiments: networks with biases, the importance-weight caps (5, 10, 50),
 the eq. (1) "best guess" reading, and an alternative NeuralBandit3. They are
-not part of the reproduction. They explain *why* the method as published
+not part of the reproduction. They explain why the method as published
 behaves the way it does (see section 5).
 
-## 2. How we decide the paper is reproduced
+## 2. How I decided the paper is reproduced
 
-The professor's answer: **compare cumulative regret as in Figure 1, and the
+I used my profs recommendation: **compare cumulative regret as in Figure 1, and the
 neural method has to do better than LinUCB.**
 
 `evaluation/report.py` (part 2) turns that criterion, and every other
@@ -153,7 +147,7 @@ appear at the bottom of `results/reproduction/REPORT.md`.
 
 | ID | Claim from the paper (Section 5) |
 |---|---|
-| **S1** | **NeuralBandit2 has lower cumulative regret than LinUCB** (professor's criterion) |
+| **S1** | **NeuralBandit2 has lower cumulative regret than LinUCB** |
 | S2 | NeuralBandit2 has the lowest regret of all methods |
 | S3 | Banditron has the highest regret |
 | S4 | LinUCB and CTS perform alike |
@@ -216,7 +210,7 @@ Following the paper:
 2. The 44 yes/no columns stay as they are. 50 + 44 = **94 features**.
 3. Species 1–7 become actions 0–6. The rows are shuffled once.
 
-Every row has exactly **12** features equal to 1, so we store just those 12
+Every row has exactly **12** features equal to 1, so I store just those 12
 positions. Multiplying weights by a mostly-zero vector is the same as adding
 up 12 rows, and it is much faster. The first load is cached as
 `data/covtype_binary.npz`.
@@ -248,7 +242,7 @@ shape, for testing only.
 
 ### `exploration/paper.py` — the paper's exploration tools
 
-**ε-greedy, for choosing an action.** `P(k) = (1 − γ)·1[k = best] + γ/K`:
+**epsilon-greedy, for choosing an action.** `P(k) = (1 − γ)·1[k = best] + γ/K`:
 usually play the best-looking action, and play a random one with small
 probability γ (0.005 in the paper). `egreedy_prob` returns P(k), which is
 needed for the importance weight. This fixed γ is the limitation the
@@ -292,11 +286,11 @@ bandit, EXP3, learn which to trust:
   divided by P(action) (eq. 1). On average this equals training with full
   information (Theorem 1).
 - **NeuralBandit2:** 15 models and one EXP3. EXP3 picks the model that
-  chooses the action, and every model trains on every reward. *Our
+  chooses the action, and every model trains on every reward. *My
   choice:* the importance weight uses the true probability the action was
   played, Σ_m P(m)·P_m(k), which keeps Theorem 1 valid.
 - **NeuralBandit3:** one EXP3 per action, so each action can be scored by a
-  different model. *Our choice:* only the played action's EXP3 is updated,
+  different model. *My choice:* only the played action's EXP3 is updated,
   since only it observed a result. The paper is ambiguous on this.
 - **The NeuralBandit3 fix (`--nb3_exp3_reward full`, not in the paper).**
   As published, NeuralBandit3 collapses (section 5). The cause: a network
@@ -326,8 +320,8 @@ interactions between features.
 - **CTS:** the same regression, but it randomly samples a plausible score
   from its uncertainty and plays the best sample.
 
-The paper does not give α (LinUCB), v (CTS) or Banditron's γ. We use 0.2,
-0.1 and 0.005; say so in your report.
+The paper does not give α (LinUCB), v (CTS) or Banditron's γ. I use 0.2,
+0.1 and 0.005.
 
 ### `evaluation/metrics.py` — every number (sections 2–3)
 
@@ -404,7 +398,7 @@ confidence interval; p-values are paired t-tests against LinUCB.
   accuracy instead of 76%.
 - **NeuralBandit3** is near-random on both streams (29.5% and 4.2%).
 - CTS under drift comes out *better* than in the paper. The paper gives
-  neither α (LinUCB) nor v (CTS), so their drift behaviour depends on our
+  neither α (LinUCB) nor v (CTS), so their drift behaviour depends on my
   choice of these settings.
 
 **Why.** With γ = 0.005 an explored action's update is multiplied by
@@ -415,8 +409,7 @@ argmax for its action, and its EXP3 never penalises it (section 4).
 
 ### 5b. With the two fixes (approved by the professor; not in the paper)
 
-- **Cap the importance weight at 10** (`--clip_iw 10`): the professor
-  approved this.
+- **Cap the importance weight at 10** (`--clip_iw 10`): checked with the professor, who approved this. 
 - **Fix NeuralBandit3's EXP3** (`--nb3_exp3_reward full`, section 4). The cap
   alone does *not* fix NeuralBandit3; it still collapses (1,598k).
 

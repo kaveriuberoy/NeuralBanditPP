@@ -11,9 +11,7 @@ folder reproduces every one of them.
   the reported methods.
 
 Tuning used seeds 10-13 only; the reported `main.py` runs use seeds 0-9.
-Run everything from the repository root. Each probe takes about 1 minute
-(single network) or 4 minutes (committee) on a laptop. Add `--data <file>` to
-use a local copy of the dataset instead of downloading it.
+Run everything from the repository root. 
 
 ## Table 5 - tuning (seed 10, 600k stationary rounds)
 

@@ -25,18 +25,20 @@ NeuralBandit3
     Documented choice: only the played action's EXP3 is updated, because
     only it observed a reward for the model it picked. A frozen network that always says 1
     loses weight every time its action is wrong; with reward it is
-    never penalised and can take over.
+    never penalised and can take over. 
+    NeuralBandit3 trains all 15 neural networks belonging to the 
+    played action, not just the model selected by that action's EXP3.
 
 `clip_iw` (default None = paper) caps the importance weight.
 
 `update_rule` - two readings of the paper:
     "played"      (default, = the paper) Algorithm 1: train the network of the
                   action that was played, gradient divided by P(played).
-    "greedy_only" DIAGNOSTIC ONLY.  Eq. 1's indicator printed as 1[k_hat = k]
+    "greedy_only" DIAGNOSTIC ONLY.  eq 1's indicator printed as 1[k_hat = k]
                   taken literally (train only when the played action was the
                   best guess).  
 `exp3_reward` (NeuralBandit3 only) - two readings of "update each EXP3":
-    "reward"   (default) the played action's EXP3 gets the 0/1 reward.
+    "reward"   (default) the played action's EXP3 gets the 0/1 reward (not accounting for confidence of prediction)
     "accuracy" the played action's EXP3 gets 1 - (prediction - reward)^2: a
                model is trusted for how well it predicted the outcome, not
                for whether the action happened to be right.
@@ -44,7 +46,9 @@ NeuralBandit3
                played action is known, so the played action's EXP3 scores all
                15 models at once, each by 1 - (prediction - reward)^2
                (EXP3.update_all). A frozen network that always says 1 loses
-               trust every time its action is wrong.
+               trust every time its action is wrong. It allows EXP3 to learn which neural network
+               configuration makes better predictions for each action, rather than only evaluating 
+               the configuration it happened to select.
 """
 
 import numpy as np
@@ -57,6 +61,7 @@ PAPER_LRS = (0.01, 0.1, 1.0)
 
 
 def paper_grid():
+    # to generate every possible combination architecture 
     hidden = [h for h in PAPER_HIDDEN for _ in PAPER_LRS]
     lrs = [l for _ in PAPER_HIDDEN for l in PAPER_LRS]
     return hidden, lrs
@@ -67,19 +72,24 @@ class NeuralBandit1:
                  update_rule="played", use_bias=False):
         self.K, self.gamma, self.rng = n_actions, gamma, rng
         self.update_rule = update_rule
+        # creating the network bank. Only one model config, but one network per action. 
         self.bank = NetworkBank(n_actions, n_features, [hidden], [lr], rng, clip_iw, use_bias)
 
     def n_params(self):
         return self.bank.n_params()
 
     def select(self, x_idx):
+        # epsilon greedy exploration. 
         self.greedy = int(self.bank.forward(x_idx)[:, 0].argmax())
         return egreedy_draw(self.greedy, self.K, self.gamma, self.rng)
 
     def update(self, x_idx, arm, reward):
         if self.update_rule == "greedy_only" and arm != self.greedy:
+            # mask identifying the models whose preferred action matches the action that was actually played.
             return
+        # importance weight calculation for unequal observation probability compensation. 
         p = egreedy_prob(arm, self.greedy, self.K, self.gamma)
+        # uses backprop +iw to update network weights. 
         self.bank.update(x_idx, arm, reward, 1.0 / p)
 
 
@@ -90,6 +100,7 @@ class NeuralBandit2:
             hidden_sizes, lrs = paper_grid()
         self.K, self.gamma, self.rng = n_actions, gamma, rng
         self.update_rule = update_rule
+        # each model configurations for each actions, so K*M models total
         self.bank = NetworkBank(n_actions, n_features, hidden_sizes, lrs, rng, clip_iw, use_bias)
         self.exp3 = EXP3(self.bank.M, gamma_model, rng)
 
@@ -97,14 +108,15 @@ class NeuralBandit2:
         return self.bank.n_params()
 
     def select(self, x_idx):
+        # get predictions from all networks. 
         O = self.bank.forward(x_idx) # (K, M)
-        self.greedy_per_model = O.argmax(axis=0)
+        self.greedy_per_model = O.argmax(axis=0) # find best action according to each model. 
         self.m = self.exp3.draw()
-        return egreedy_draw(self.greedy_per_model[self.m], self.K, self.gamma, self.rng)
+        return egreedy_draw(self.greedy_per_model[self.m], self.K, self.gamma, self.rng) # best action according to the EXP3-selected model. 
 
     def update(self, x_idx, arm, reward):
-        pm = self.exp3._p
-        p = (1 - self.gamma) * pm[self.greedy_per_model == arm].sum() + self.gamma / self.K
+        pm = self.exp3._p # model selection probabilities
+        p = (1 - self.gamma) * pm[self.greedy_per_model == arm].sum() + self.gamma / self.K # probability that the observed action was played
         models = None
         if self.update_rule == "greedy_only": # only models whose best guess was played
             models = (self.greedy_per_model == arm).astype(float)
@@ -120,6 +132,7 @@ class NeuralBandit3:
             hidden_sizes, lrs = paper_grid()
         self.K, self.gamma, self.rng = n_actions, gamma, rng
         self.update_rule, self.exp3_reward = update_rule, exp3_reward
+        # EXP3 algorithms for each action, each managing all possible model configs. 
         self.bank = NetworkBank(n_actions, n_features, hidden_sizes, lrs, rng, clip_iw, use_bias)
         self.exp3s = [EXP3(self.bank.M, gamma_model, rng) for _ in range(n_actions)]
 
@@ -128,12 +141,13 @@ class NeuralBandit3:
 
     def select(self, x_idx):
         O = self.bank.forward(x_idx)
-        self.mk = np.array([e.draw() for e in self.exp3s])
+        self.mk = np.array([e.draw() for e in self.exp3s]) # each exp3 chooses one model config
+        # Retrieve the prediction from each action's selected model, then choose action with highest prediction
         self.greedy = int(O[np.arange(self.K), self.mk].argmax())
         return egreedy_draw(self.greedy, self.K, self.gamma, self.rng)
 
     def update(self, x_idx, arm, reward):
-        m = self.mk[arm]
+        m = self.mk[arm] # Identify which model was selected for the played action
         pred = self.bank._O[arm, m] # chosen model's prediction (before training)
         if not (self.update_rule == "greedy_only" and arm != self.greedy):
             p = egreedy_prob(arm, self.greedy, self.K, self.gamma)

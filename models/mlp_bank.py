@@ -20,9 +20,10 @@ one numpy operation updates them all:
     W2 : (K, M, C)      hidden -> output
     b2 : (K, M)         output biases
 
-A 5-unit model is stored as a 100-unit model whose 95 extra units have output
-weight 0 and are never allowed to learn (mask), so it behaves exactly like a
-5-unit network.  Following the paper (N = dim(X)*C + C connections), the
+Where K,M,D and C are each dimensions (Which action, which model config, which input features, which hidden unit).
+A 5 unit model is stored as a 100 unit model whose 95 extra units have output
+weight 0 and are never allowed to learn (masked), so it behaves exactly like a
+5 unit network.  Following the paper (N = dim(X)*C + C connections), the
 networks have NO bias terms by default; use_bias=True adds them.
 
 Sparse Inputs:
@@ -32,9 +33,8 @@ of W1, and only those 12 rows receive a gradient.  Same, but faster.
 
 The importance weight and the optional cap: 
 update(..., iw) multiplies the gradient by iw = 1/P(action was played)
-(paper eq. 1).  With gamma = 0.005 and 7 actions iw can reach ~1,400; a single
-such step pushes a sigmoid to exactly 0 or 1, where its gradient o*(1-o) is
-0, and that network never learns again.  `clip_iw` caps iw (None = paper).
+(paper eq 1).  With gamma = 0.005 and 7 actions iw can reach ~1,400; a single
+such step pushes a sigmoid to exactly 0 or 1: vanishing gradient.  `clip_iw` caps iw (None = paper) to between -30/+30. 
 """
 
 import numpy as np
@@ -54,8 +54,8 @@ class NetworkBank:
         for m, h in enumerate(hidden_sizes):
             self.mask[m, :h] = 1.0
         u = lambda *s: rng.uniform(-0.5, 0.5, size=s)
-        self.W1 = u(self.K, self.M, self.D, C)
-        self.W2 = u(self.K, self.M, C) * self.mask
+        self.W1 = u(self.K, self.M, self.D, C) # input to hidden
+        self.W2 = u(self.K, self.M, C) * self.mask# hidden to output
         # The paper counts N = dim(X)*C + C connections per network: no biases.
         # use_bias=True adds them.
         self.use_bias = use_bias

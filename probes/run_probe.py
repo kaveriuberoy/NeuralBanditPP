@@ -6,7 +6,7 @@ checks on ONE seed.
 
 Tuning used seeds 10-13 only; every reported main.py run uses seeds 0-9.
 
-Usage (run from the repository root):
+Usage:
     python probes/run_probe.py --method mcd --variant MCDropoutTS-Tuned --seed 10
     python probes/run_probe.py --method mcd --variant MCDropoutTS --set p_drop=0.2 lr=1.0
     python probes/run_probe.py --method mcd --variant MCDropoutTS-Tuned --seed 11 --drift_every 200000
@@ -47,7 +47,7 @@ def parse_set(items):
         try:
             out[key] = ast.literal_eval(value)
         except (ValueError, SyntaxError):
-            out[key] = value                    # plain strings, e.g. exp3_reward=full
+            out[key] = value  # plain strings, e.g. exp3_reward=full
     return out
 
 
@@ -78,7 +78,7 @@ def main():
     args = p.parse_args()
 
     X, y = load_covertype(args.data)
-    rng = np.random.default_rng(1000 + args.seed)        # same seeding as main.py
+    rng = np.random.default_rng(1000 + args.seed) # same seeding as main.py
     algo, kw = build(args, rng)
     ns = args.drift_every > 0
     env = BanditStream(X, y, 7, nonstationary=ns, drift_every=args.drift_every or 500_000, seed=args.seed)

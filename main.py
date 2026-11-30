@@ -1,5 +1,5 @@
 """
-main.py -- The one script you run. Three commands:
+main.py -- Three commands:
 
   python main.py run     plays methods on the data stream, saves every reward
   python main.py cost    measures speed, latency and memory of each method
@@ -59,8 +59,8 @@ from algorithms.mc_dropout_bandit import MCDropoutBandit, VARIANTS
 from evaluation.metrics import measure
 from evaluation.report import build_report
 
-# ----------------------------------------------------------------- the methods
-REGISTRY = {                                    # reproduction
+# the methods
+REGISTRY = { # reproduction
     "Random": RandomPolicy,
     "Banditron": Banditron,
     "LinUCB": LinUCB,
@@ -70,18 +70,18 @@ REGISTRY = {                                    # reproduction
     "NeuralBandit3": NeuralBandit3,
 }
 PAPER_METHODS = ["Random", "Banditron", "LinUCB", "CTS", "NeuralBandit2", "NeuralBandit3"]  # Figure 1
-IMPROVEMENT_METHODS = list(VARIANTS)            # MCDropoutTS + its ablations
+IMPROVEMENT_METHODS = list(VARIANTS) # MCDropoutTS + its ablations
 
 
 def build(name, rng, settings):
-    if name in VARIANTS:                        # improvement
+    if name in VARIANTS: # improvement
         return MCDropoutBandit(N_ACTIONS, N_FEATURES, rng, **VARIANTS[name])
     return REGISTRY[name](N_ACTIONS, N_FEATURES, rng, **algo_kwargs(name, settings))
 
 
 def algo_kwargs(name, a):
     """Settings for the reproduction's methods. gamma and gamma_model are the
-    paper's; LinUCB's alpha, CTS's v, Banditron's gamma and NB1's size are ours."""
+    paper's; LinUCB's alpha, CTS's v, Banditron's gamma and NB1's size are my arb estimations."""
     if name == "Banditron":
         return dict(gamma=a.gamma_banditron)
     if name == "LinUCB":
@@ -110,7 +110,7 @@ def get_data(a):
     return make_synthetic() if a.synthetic else load_covertype(a.data)
 
 
-# ----------------------------------------------------------------- main.py run
+# main.py run
 _DATA = None
 
 
@@ -143,7 +143,7 @@ def cmd_run(a):
     raw = os.path.join(a.out, "raw")
     os.makedirs(raw, exist_ok=True)
     if not a.synthetic:
-        load_covertype(a.data)                  # build the cache once, before forking
+        load_covertype(a.data) # build the cache once, before forking
     jobs = [(n, r, a) for n in algos for r in range(a.runs)]
     print(f"{len(jobs)} jobs x {a.steps:,} rounds  [{setting}]")
     results = {n: [None] * a.runs for n in algos}
@@ -158,13 +158,13 @@ def cmd_run(a):
         print("saved", path)
 
 
-# ----------------------------------------------------------------- main.py cost
+# main.py cost
 def cmd_cost(a):
     """Times each method alone on a short run; see PART 3 of evaluation/metrics.py."""
     X_idx, y = get_data(a)
     path = os.path.join(a.out, "cost.csv")
     rows = []
-    if os.path.exists(path):                    # keep rows for other methods
+    if os.path.exists(path):# keep rows for other methods
         with open(path) as fh:
             rows = list(csv.DictReader(fh))
     for name in expand(a.algos):
@@ -181,9 +181,9 @@ def cmd_cost(a):
     print("wrote", path)
 
 
-# ----------------------------------------------------------------- main.py report
+# main.py report
 def cmd_report(a):
-    if a.improvement:                           # preset for the improvement's report
+    if a.improvement: # preset for the improvement's report
         build_report(a.results, title="MC-dropout improvement vs. the reproduced NeuralBandit",
                      baseline="NeuralBandit2", checks=False, prefix=a.prefix, target=a.target,
                      plot=["Banditron", "LinUCB", "NeuralBandit2", "MCDropoutTS",
@@ -193,7 +193,7 @@ def cmd_report(a):
                      checks=not a.no_checks, prefix=a.prefix, target=a.target)
 
 
-# ----------------------------------------------------------------- arguments
+#  arguments
 def main():
     p = argparse.ArgumentParser(description="NeuralBandit++: reproduction and improvement")
     sub = p.add_subparsers(dest="command", required=True)

@@ -23,20 +23,22 @@ import numpy as np
 
 
 class BanditStream:
+    # stores the data and picks a random starting row from the seed
     def __init__(self, X_idx, y, n_actions=7, nonstationary=False,
-                 drift_every=500_000, seed=0):
+                 drift_every=500_000, seed=0): 
         self.X_idx = X_idx
         self.y = y
         self.n = len(y)
         self.K = n_actions
         self.nonstationary = nonstationary
-        self.drift_every = drift_every
-        rng = np.random.default_rng(seed)
+        self.drift_every = drift_every # in 2.5M rounds, about 4 drifts. 
+        rng = np.random.default_rng(seed) # makes the paired comparisons fair. 
         self.start = int(rng.integers(self.n)) # random starting row
         self.t = 0
 
     def correct_action(self, t):
-        """The single action that earns reward 1 at round t."""
+        """The single action that earns reward 1 at round t. 
+        Method never sees it, which is what makes it a bandit problem."""
         label = int(self.y[(self.start + t) % self.n])
         if self.nonstationary:
             shift = (t // self.drift_every) % self.K
@@ -44,5 +46,6 @@ class BanditStream:
         return label
 
     def context(self, t):
-        """The 12 active feature indices of the context at round t."""
+        """The 12 active feature indices of the context at round t.
+        Wrapping around to the top after the last row (ie played in a loop, as in the paper)."""
         return self.X_idx[(self.start + t) % self.n]
