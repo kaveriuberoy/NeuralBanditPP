@@ -40,7 +40,8 @@ without re-running.  Runs are spread over CPU cores.
 ADDING A METHOD
 Give it select(x_idx) and update(x_idx, arm, reward), then add it to REGISTRY
 below (or, for a version of the MC-dropout method, to VARIANTS in
-algorithms/mc_dropout_bandit.py).
+algorithms/mc_dropout_bandit.py; for an L1 / L2 version, to REG_VARIANTS in
+algorithms/regularized_bandit.py).
 """
 
 import argparse
@@ -56,6 +57,7 @@ from nonstationary.stream import BanditStream
 from algorithms.baselines import RandomPolicy, Banditron, LinUCB, CTS
 from algorithms.neural_bandit import NeuralBandit1, NeuralBandit2, NeuralBandit3
 from algorithms.mc_dropout_bandit import MCDropoutBandit, VARIANTS
+from algorithms.regularized_bandit import RegularizedBandit, REG_VARIANTS
 from evaluation.metrics import measure
 from evaluation.report import build_report
 
@@ -71,11 +73,14 @@ REGISTRY = { # reproduction
 }
 PAPER_METHODS = ["Random", "Banditron", "LinUCB", "CTS", "NeuralBandit2", "NeuralBandit3"]  # Figure 1
 IMPROVEMENT_METHODS = list(VARIANTS) # MCDropoutTS + its ablations
+REGULARIZATION_METHODS = list(REG_VARIANTS) # L1 / L2 instead of dropout (comparison)
 
 
 def build(name, rng, settings):
     if name in VARIANTS: # improvement
         return MCDropoutBandit(N_ACTIONS, N_FEATURES, rng, **VARIANTS[name])
+    if name in REG_VARIANTS: # L1 / L2 comparison
+        return RegularizedBandit(N_ACTIONS, N_FEATURES, rng, **REG_VARIANTS[name])
     return REGISTRY[name](N_ACTIONS, N_FEATURES, rng, **algo_kwargs(name, settings))
 
 
@@ -99,10 +104,12 @@ def algo_kwargs(name, a):
 
 
 def expand(algos):
-    """Shortcuts: PAPER = Figure 1's six methods, IMPROVEMENT = MC dropout + ablations."""
+    """Shortcuts: PAPER = Figure 1's six methods, IMPROVEMENT = MC dropout + ablations,
+    REGULARIZATION = the plain network with L1 / L2 instead of dropout."""
     out = []
     for a in algos:
-        out += {"PAPER": PAPER_METHODS, "IMPROVEMENT": IMPROVEMENT_METHODS}.get(a, [a])
+        out += {"PAPER": PAPER_METHODS, "IMPROVEMENT": IMPROVEMENT_METHODS,
+                "REGULARIZATION": REGULARIZATION_METHODS}.get(a, [a])
     return out
 
 
@@ -203,7 +210,8 @@ def main():
     common.add_argument("--data", default=None, help="local covtype.data(.gz) or CSV copy; default: download from UCI with ucimlrepo")
     common.add_argument("--synthetic", action="store_true", help="fake data, for testing the code only")
     common.add_argument("--algos", nargs="+", default=["PAPER"],
-                        help="method names, or PAPER (Figure 1's six) / IMPROVEMENT (MC dropout + ablations)")
+                        help="method names, or PAPER (Figure 1's six) / IMPROVEMENT (MC dropout + ablations) "
+                             "/ REGULARIZATION (L1 / L2 comparison)")
     common.add_argument("--out", default="results/reproduction", help="results folder")
     common.add_argument("--tag", default="", help='label a variant, e.g. "clip10" -> NeuralBandit2+clip10')
     g = common.add_argument_group("paper settings")

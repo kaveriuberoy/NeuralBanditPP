@@ -137,6 +137,8 @@ run i of every method is paired with run i of every other method.
 | **MCDropoutTS-Tuned-BCE** | same + cross-entropy loss (final version) | Does it survive drift? |
 | Abl-BCE-FixedGamma | Tuned-BCE, but greedy on the mean, fixed γ | Does the uncertainty matter at the tuned settings? |
 | Abl-BCE-NoDropout | Tuned-BCE with no dropout at all | Does dropout matter at all? |
+| Reg-BCE-L2 *(comparison)* | plain network + L2 weight decay | Does a classic regulariser do better than dropout? |
+| Reg-BCE-L1 *(comparison)* | plain network + L1 penalty (sparse weights) | Same question, with sparsity |
 
 The first five were run with 3 runs (`results/improvement/`). The tuned
 versions and their ablations were run with 10 runs, together with 10-run
@@ -207,6 +209,27 @@ It has the same `select` / `update` interface as every other method.
   or two things (section 4).
   To try a new idea, add one entry there and run
   `python main.py run --algos <name>`.
+
+### `algorithms/regularized_bandit.py` — comparison: L1 / L2 instead of dropout
+
+Not part of the proposed method; a point of comparison for the ablations.
+
+- **`RegularizedMLP`** is `MCDropoutMLP` plus a penalty. After the usual
+  gradient step on the played action's network, all of that network's
+  weights are regularised:
+  - **L2** (`l2`): weight decay, w <- (1 - lr·l2)·w. Every weight shrinks by
+    the same *fraction*.
+  - **L1** (`l1`): soft-thresholding, w <- sign(w)·max(|w| - lr·l1, 0). Every
+    weight shrinks by the same *amount*, and small weights become exactly 0.
+    `sparsity()` reports the share of zero weights.
+- **`RegularizedBandit`** is `MCDropoutBandit` with that network. It wraps
+  the network the parent built instead of drawing new weights, so each run
+  starts from the same weights and random stream as Abl-BCE-NoDropout with
+  the same seed. With l1 = l2 = 0 it reproduces Abl-BCE-NoDropout exactly.
+- **`REG_VARIANTS`** holds the named versions (`Reg-BCE-L2`, `Reg-BCE-L1`).
+  Each is Abl-BCE-NoDropout plus one penalty. `main.py` looks names up here,
+  and `--algos REGULARIZATION` runs both. Strengths were chosen on seeds
+  10-11 (`probes/README.md`).
 
 ### Shared files the improvement uses
 
@@ -291,6 +314,28 @@ the committee, and decide 2.2x faster. Abl-BCE-NoDropout still runs all 10
 (identical) passes, so 240 µs is an upper bound: one pass is enough without
 dropout.
 
+### 6e. Comparison: L1 / L2 instead of dropout (10 runs, `results/regularization/`)
+
+Dropout is also a regulariser, so the ablations leave one question open: is
+it dropout that does not help, or regularisation in general?
+`algorithms/regularized_bandit.py` adds an L1 (proximal, sparse) or L2
+(weight decay) penalty to the plain network, Abl-BCE-NoDropout, changing
+nothing else. Strengths were chosen on seeds 10-11 (probes/README.md): L2 = 1e-6, L1 = 1e-5 (L1 tied at 1e-6 and 1e-5; the stronger was kept so the penalty actually changes the network). Both penalties cost stationary regret (+7k and +19k, p < 0.001). Under drift both help slightly (-5k, p = 0.042; -4k, p = 0.055), and L1 recovers fastest of every method (41k-51k rounds), consistent with the penalty acting as forgetting. Neither beats the plain network in both settings.
+
+```bash
+python main.py run --runs 10 --out results/regularization --algos REGULARIZATION
+python main.py run --runs 10 --out results/regularization --algos REGULARIZATION --nonstationary
+python main.py cost --out results/regularization --algos REGULARIZATION
+python main.py report --results results/regularization results/capped --baseline Abl-BCE-NoDropout \
+       --no_checks --plot LinUCB NeuralBandit3+clip10+full MCDropoutTS-Tuned-BCE Abl-BCE-NoDropout Reg-BCE-L2 Reg-BCE-L1
+```
+
+| Method | Stationary regret | vs plain | Drifting regret | vs plain | Recovery after drifts 1-4 |
+|---|---|---|---|---|---|
+| Abl-BCE-NoDropout (plain) | 401k | — | 495k | — | 56k, 71k, 73k, 67k |
+| Reg-BCE-L2 | | | | | |
+| Reg-BCE-L1 | | | | | |
+
 ## 7. What the results say
 
 1. **The extension improves on the published method**: smaller, faster, and
@@ -316,6 +361,9 @@ dropout.
      code in `probes/nb3_mcdropout.py`) also did not help: 116k-126k
      vs 113k stationary, and 139k vs 142k under drift on the one seed with a
      reference run.
+   - Classic regularisers instead of dropout (section 6e): L1 and L2 on the
+     plain network give XX / XX stationary and XX / XX drifting regret
+     against 401k / 495k. *[Fill in: they do / do not improve on it.]*
 4. **The loss sets the trade-off between calm and drifting data.** Squared
    error gives the lowest stationary regret (MCDropoutTS-Tuned, 367k) but can
    freeze after a drift; cross-entropy costs some stationary regret but never

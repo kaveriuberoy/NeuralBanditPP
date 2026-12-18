@@ -22,7 +22,8 @@ NeuralBanditPP/
 ├── algorithms/
 │   ├── baselines.py           (R) Random, Banditron, LinUCB, CTS
 │   ├── neural_bandit.py       (R) NeuralBandit1 / 2 / 3
-│   └── mc_dropout_bandit.py   (I) MCDropoutTS, its tuned versions and ablations
+│   ├── mc_dropout_bandit.py   (I) MCDropoutTS, its tuned versions and ablations
+│   └── regularized_bandit.py  (I) comparison: plain network + L1 / L2 instead of dropout
 ├── models/
 │   ├── mlp_bank.py            (R) the paper's networks (many MLPs at once)
 │   └── mc_dropout_mlp.py      (I) networks with dropout -> uncertainty
@@ -485,3 +486,5 @@ The MC-dropout improvement, its tuned versions, ablations and results are in
   of 1 and cross-entropy loss.
 - **MCDropoutTS-Tuned** (squared error) ties the fixed NeuralBandit3 on
   stationary data (367k vs 367k, p = 0.96) but collapses in 2 of 10 drift runs.
+- **Comparison: L1 / L2 instead of dropout** (`Reg-BCE-L1`, `Reg-BCE-L2`,
+  IMPROVEMENT.md section 6e). Both cost stationary regret (408k / 420k vs 401k) and help slightly under drift (491k vs 495k; L1 recovers fastest after each drift). Neither beats the plain network in both settings.

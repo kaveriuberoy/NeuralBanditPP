@@ -60,3 +60,28 @@ python probes/run_probe.py --method nb3mcd --set p_drop=0.1 --seed 10
 Seed 10 / 11: dropout 0.1 -> 121k / 116k; dropout 0.2 -> 126k / 121k;
 dropout 0.05 -> 119k (seed 10); `train_mask=False` (dropout only for choosing)
 -> 120k / 118k. The fixed NeuralBandit3 scores 113k on both seeds.
+
+## L1 / L2 comparison - choosing the penalty strength (tuning seeds only)
+
+`algorithms/regularized_bandit.py` adds an L1 or L2 penalty to the plain
+network (Abl-BCE-NoDropout). The strength is chosen here, on seeds 10-11,
+before any full run; the winners go into `REG_VARIANTS`.
+
+```bash
+# reference: the plain network, no penalty
+python probes/run_probe.py --method mcd --variant Abl-BCE-NoDropout --seed 10
+python probes/run_probe.py --method mcd --variant Abl-BCE-NoDropout --seed 10 --drift_every 200000
+
+# sweep (600k rounds; stationary, then drift every 200k; seeds 10 and 11)
+for s in 10 11; do for d in 0 200000; do
+  for v in 1e-6 1e-5 1e-4; do
+    python probes/run_probe.py --method reg --variant Reg-BCE-L2 --set l2=$v --seed $s --drift_every $d
+    python probes/run_probe.py --method reg --variant Reg-BCE-L1 --set l1=$v --seed $s --drift_every $d
+  done
+done; done
+```
+
+Rule: for each penalty, keep the strength with the lowest regret summed over
+the four probes (2 seeds x 2 settings). If no strength beats the reference,
+keep the weakest that does not hurt by more than the seed-to-seed spread, and
+report that the penalty did not help.

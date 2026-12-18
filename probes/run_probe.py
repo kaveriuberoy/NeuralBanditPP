@@ -12,6 +12,7 @@ Usage:
     python probes/run_probe.py --method mcd --variant MCDropoutTS-Tuned --seed 11 --drift_every 200000
     python probes/run_probe.py --method nb3 --set clip_iw=10 exp3_reward=full --seed 10
     python probes/run_probe.py --method nb3mcd --set p_drop=0.1 --seed 10
+    python probes/run_probe.py --method reg --variant Reg-BCE-L2 --set l2=1e-6 --seed 10
 
 --method
     mcd      MCDropoutBandit, starting from --variant in VARIANTS
@@ -19,6 +20,8 @@ Usage:
     nb3      the paper's NeuralBandit3 (algorithms/neural_bandit.py), --set
              passes its options (clip_iw, exp3_reward, ...)
     nb3mcd   NeuralBandit3MCD (probes/nb3_mcdropout.py)
+    reg      RegularizedBandit, starting from --variant in REG_VARIANTS
+             (algorithms/regularized_bandit.py), with --set overriding settings
 --drift_every 0 (default) = stationary; otherwise classes rotate every N rounds
 --block N      also print accuracy per N-round block (e.g. 30000)
 
@@ -59,6 +62,9 @@ def build(args, rng):
     if args.method == "nb3":
         from algorithms.neural_bandit import NeuralBandit3
         return NeuralBandit3(7, 94, rng, **kw), kw
+    if args.method == "reg":
+        from algorithms.regularized_bandit import RegularizedBandit, REG_VARIANTS
+        return RegularizedBandit(7, 94, rng, **{**REG_VARIANTS[args.variant], **kw}), kw
     if args.method == "nb3mcd":
         from probes.nb3_mcdropout import NeuralBandit3MCD
         return NeuralBandit3MCD(7, 94, rng, **kw), kw
@@ -67,8 +73,8 @@ def build(args, rng):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--method", choices=["mcd", "nb3", "nb3mcd"], required=True)
-    p.add_argument("--variant", default="MCDropoutTS", help="starting settings for --method mcd")
+    p.add_argument("--method", choices=["mcd", "nb3", "nb3mcd", "reg"], required=True)
+    p.add_argument("--variant", default="MCDropoutTS", help="starting settings for --method mcd or reg")
     p.add_argument("--set", nargs="*", help="overrides, e.g. p_drop=0.1 lr=1.0 loss=bce")
     p.add_argument("--seed", type=int, default=10)
     p.add_argument("--steps", type=int, default=600_000)
@@ -93,7 +99,7 @@ def main():
         algo.update(x, k, r)
         rw[t] = r
 
-    label = args.variant if args.method == "mcd" else args.method
+    label = args.variant if args.method in ("mcd", "reg") else args.method
     setting = f"drift every {args.drift_every:,}" if ns else "stationary"
     print(f"{label} {kw} seed {args.seed}, {T:,} rounds, {setting}: "
           f"last-100k acc {rw[-100_000:].mean():.3f}, mean acc {rw.mean():.3f}, "
