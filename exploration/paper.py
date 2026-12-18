@@ -24,7 +24,7 @@ import numpy as np
 
 # epsilon greedy
 def egreedy_draw(greedy, K, gamma, rng):
-    """Makes the choise, ie sample an action from P(k). Uses one random number, not rng.choice (faster).
+    """Makes the choice, ie sample an action from P(k). Uses one random number, not rng.choice (faster).
     With prob gamma, a random action, otherwise the best looking action. """
     if rng.random() < gamma:
         return int(rng.integers(K))
